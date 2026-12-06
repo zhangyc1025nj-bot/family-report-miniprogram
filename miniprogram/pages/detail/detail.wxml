@@ -1,0 +1,41 @@
+<view class="detail-container">
+  <view class="header-card">
+    <view class="card-top">
+      <view class="avatar">{{report.nickName[0]}}</view>
+      <view class="info">
+        <text class="name">{{report.nickName}}</text>
+        <text class="time">{{report.timeText}}</text>
+      </view>
+      <view class="tag tag-{{report.type}}">{{report.typeText}}</view>
+    </view>
+    
+    <view class="content">{{report.content}}</view>
+    
+    <view class="card-images" wx:if="{{report.images && report.images.length > 0}}">
+      <image wx:for="{{report.images}}" wx:key="*this" src="{{item}}" mode="widthFix" class="detail-image" bindtap="previewImage" data-urls="{{report.images}}" data-current="{{item}}"></image>
+    </view>
+  </view>
+
+  <view class="comments-section">
+    <view class="section-title">家人留言 ({{comments.length}})</view>
+    
+    <view class="comment-list" wx:if="{{comments.length > 0}}">
+      <view class="comment-item" wx:for="{{comments}}" wx:key="_id">
+        <view class="comment-avatar">{{item.nickName[0]}}</view>
+        <view class="comment-main">
+          <view class="comment-header">
+            <text class="comment-name">{{item.nickName}}</text>
+            <text class="comment-time">{{item.timeText}}</text>
+          </view>
+          <view class="comment-content">{{item.content}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="no-comments" wx:else>还没有留言，快说点什么吧~</view>
+  </view>
+
+  <view class="input-bar">
+    <input class="comment-input" placeholder="写留言..." value="{{commentContent}}" bindinput="onCommentInput" />
+    <button class="send-btn" bindtap="submitComment">发送</button>
+  </view>
+</view>

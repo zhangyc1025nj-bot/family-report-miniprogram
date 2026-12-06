@@ -23,15 +23,11 @@ Page({
 
   updateTime: function () {
     const now = new Date()
-    
-    // 墨尔本时区
     const melTimeStr = now.toLocaleTimeString('en-AU', { 
       timeZone: 'Australia/Melbourne', 
       hour: '2-digit', 
       minute: '2-digit' 
     })
-    
-    // 南京（东八区）
     const cnTimeStr = now.toLocaleTimeString('zh-CN', { 
       timeZone: 'Asia/Shanghai', 
       hour: '2-digit', 
@@ -82,13 +78,11 @@ Page({
     return `${month}月${day}日`
   },
 
-  // 👇 点击图片全屏预览
-  previewImage: function (e) {
-    const current = e.currentTarget.dataset.current
-    const urls = e.currentTarget.dataset.urls
-    wx.previewImage({
-      current: current,
-      urls: urls
+  // 👇 新增：跳转到详情页
+  goToDetail: function(e) {
+    const id = e.currentTarget.dataset.id
+    wx.navigateTo({
+      url: `/pages/detail/detail?id=${id}`
     })
   }
 })

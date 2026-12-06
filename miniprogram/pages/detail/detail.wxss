@@ -1,0 +1,33 @@
+page { background: #F7F7F8; }
+.detail-container { padding: 32rpx; padding-bottom: 150rpx; }
+
+.header-card { background: #FFF; border-radius: 24rpx; padding: 24rpx; box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.04); margin-bottom: 40rpx; }
+.card-top { display: flex; align-items: center; margin-bottom: 20rpx; }
+.avatar { width: 80rpx; height: 80rpx; border-radius: 50%; background: #E8F8EF; color: #07C160; display: flex; align-items: center; justify-content: center; font-size: 32rpx; font-weight: 600; margin-right: 20rpx; }
+.info { flex: 1; display: flex; flex-direction: column; }
+.name { font-size: 30rpx; font-weight: 600; color: #1A1A1A; }
+.time { font-size: 24rpx; color: #999999; margin-top: 4rpx; }
+.tag { padding: 8rpx 20rpx; border-radius: 20rpx; font-size: 22rpx; }
+.tag-status { background: #E8F8EF; color: #07C160; }
+.tag-trip { background: #E8F1FF; color: #3B82F6; }
+.tag-mood { background: #FFF3E8; color: #FF9F43; }
+.content { font-size: 30rpx; color: #333; line-height: 1.6; margin-bottom: 20rpx; }
+
+.card-images { display: flex; flex-direction: column; gap: 16rpx; }
+.detail-image { width: 100%; border-radius: 16rpx; }
+
+.comments-section { background: #FFF; border-radius: 24rpx; padding: 24rpx; }
+.section-title { font-size: 30rpx; font-weight: 600; margin-bottom: 24rpx; border-left: 6rpx solid #07C160; padding-left: 12rpx; }
+.comment-item { display: flex; margin-bottom: 24rpx; border-bottom: 1rpx solid #F5F5F5; padding-bottom: 24rpx; }
+.comment-avatar { width: 60rpx; height: 60rpx; border-radius: 50%; background: #F0F0F2; color: #666; display: flex; align-items: center; justify-content: center; font-size: 24rpx; margin-right: 16rpx; }
+.comment-main { flex: 1; }
+.comment-header { display: flex; justify-content: space-between; margin-bottom: 8rpx; }
+.comment-name { font-size: 26rpx; color: #666; font-weight: 600; }
+.comment-time { font-size: 22rpx; color: #CCC; }
+.comment-content { font-size: 28rpx; color: #1A1A1A; line-height: 1.5; }
+.no-comments { text-align: center; color: #999; font-size: 26rpx; padding: 40rpx 0; }
+
+.input-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #FFF; display: flex; align-items: center; padding: 20rpx 32rpx; box-shadow: 0 -2rpx 10rpx rgba(0,0,0,0.05); padding-bottom: calc(20rpx + env(safe-area-inset-bottom)); }
+.comment-input { flex: 1; background: #F7F7F8; border-radius: 40rpx; padding: 16rpx 24rpx; font-size: 28rpx; margin-right: 20rpx; }
+.send-btn { background: #07C160; color: #FFF; border-radius: 40rpx; height: 72rpx; line-height: 72rpx; font-size: 28rpx; padding: 0 32rpx; margin: 0; }
+.send-btn::after { border: none; }

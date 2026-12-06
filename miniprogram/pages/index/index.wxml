@@ -9,7 +9,7 @@
   </view>
 
   <view class="list" wx:if="{{reports.length > 0}}">
-    <view class="card" wx:for="{{reports}}" wx:key="_id">
+    <view class="card" wx:for="{{reports}}" wx:key="_id" bindtap="goToDetail" data-id="{{item._id}}">
       <view class="card-top">
         <view class="avatar">{{item.nickName[0]}}</view>
         <view class="info">
@@ -19,21 +19,10 @@
         <view class="tag tag-{{item.type}}">{{item.typeText}}</view>
       </view>
       
-      <view class="content">{{item.content}}</view>
+      <view class="content content-text">{{item.content}}</view>
 
-      <!-- 👇 新增：如果有图片，就展示出来 -->
       <view class="card-images" wx:if="{{item.images && item.images.length > 0}}">
-        <image 
-          wx:for="{{item.images}}" 
-          wx:for-item="imgUrl"
-          wx:key="*this"
-          src="{{imgUrl}}" 
-          mode="aspectFill" 
-          class="card-image"
-          bindtap="previewImage"
-          data-urls="{{item.images}}"
-          data-current="{{imgUrl}}"
-        ></image>
+        <image wx:for="{{item.images}}" wx:for-item="imgUrl" wx:key="*this" src="{{imgUrl}}" mode="aspectFill" class="card-image"></image>
       </view>
     </view>
   </view>

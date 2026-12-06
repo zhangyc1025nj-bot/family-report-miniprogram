@@ -1,11 +1,18 @@
+/* 👇 新增：强制让页面铺满，去除两边多余空白 */
 page {
-  background: #F7F7F8;
+  background: #F7F7F8 !important;
+  width: 100% !important;
+  max-width: 100% !important; /* 防止被限制宽度 */
+  box-sizing: border-box;
 }
 
 .container {
-  padding: 32rpx;
+  padding: 32rpx !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
 }
-
+/* 下面是原有的样式，保持不变 */
 .header {
   padding: 20rpx 0 32rpx;
   display: flex;
@@ -37,6 +44,8 @@ page {
   padding: 24rpx;
   margin-bottom: 20rpx;
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+  width: 100%; /* 确保卡片本身也是满宽的 */
+  box-sizing: border-box;
 }
 
 .card-top {
@@ -57,6 +66,7 @@ page {
   font-size: 32rpx;
   font-weight: 600;
   margin-right: 20rpx;
+  flex-shrink: 0; /* 防止头像被挤压 */
 }
 
 .info {
@@ -81,6 +91,7 @@ page {
   padding: 8rpx 20rpx;
   border-radius: 20rpx;
   font-size: 22rpx;
+  flex-shrink: 0;
 }
 
 .tag-status { background: #E8F8EF; color: #07C160; }
@@ -93,7 +104,14 @@ page {
   line-height: 1.6;
 }
 
-/* 👇 新增：卡片中的图片样式 */
+.content-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .card-images {
   display: flex;
   flex-wrap: wrap;

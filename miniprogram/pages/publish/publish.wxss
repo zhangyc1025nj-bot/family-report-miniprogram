@@ -106,12 +106,11 @@ page {
 
 .textarea {
   width: 100%;
-  height: 160rpx; /* 稍微调矮一点，给图片留空间 */
+  height: 160rpx;
   font-size: 28rpx;
   line-height: 1.6;
 }
 
-/* 👇 新增：图片上传样式 */
 .image-upload-area {
   display: flex;
   flex-wrap: wrap;
