@@ -1,0 +1,27 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/publish/publish"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#F7F7F8",
+    "navigationBarTitleText": "家庭报备",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#07C160",
+    "backgroundColor": "#FFFFFF",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/publish/publish",
+        "text": "报备"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json"
+}

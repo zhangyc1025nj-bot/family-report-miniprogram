@@ -1,0 +1,44 @@
+<view class="container">
+  <view class="header">
+    <text class="title">家庭动态</text>
+    <view class="time-zones">
+      <text>墨尔本 {{melTime}}</text>
+      <text class="divider">|</text>
+      <text>南京 {{cnTime}}</text>
+    </view>
+  </view>
+
+  <view class="list" wx:if="{{reports.length > 0}}">
+    <view class="card" wx:for="{{reports}}" wx:key="_id">
+      <view class="card-top">
+        <view class="avatar">{{item.nickName[0]}}</view>
+        <view class="info">
+          <text class="name">{{item.nickName}}</text>
+          <text class="time">{{item.timeText}}</text>
+        </view>
+        <view class="tag tag-{{item.type}}">{{item.typeText}}</view>
+      </view>
+      
+      <view class="content">{{item.content}}</view>
+
+      <!-- 👇 新增：如果有图片，就展示出来 -->
+      <view class="card-images" wx:if="{{item.images && item.images.length > 0}}">
+        <image 
+          wx:for="{{item.images}}" 
+          wx:for-item="imgUrl"
+          wx:key="*this"
+          src="{{imgUrl}}" 
+          mode="aspectFill" 
+          class="card-image"
+          bindtap="previewImage"
+          data-urls="{{item.images}}"
+          data-current="{{imgUrl}}"
+        ></image>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:else>
+    <text>还没有报备，去发一条吧</text>
+  </view>
+</view>

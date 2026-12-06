@@ -1,0 +1,51 @@
+<view class="container">
+  <view class="nickname-area">
+    <text class="nickname-label">我是：</text>
+    <input class="nickname-input" placeholder="填你的称呼，如：老妈" value="{{nickName}}" bindinput="onNicknameInput" />
+  </view>
+
+  <view class="quick-area">
+    <view class="quick-btn" bindtap="quickReport" data-text="我下课啦">🎓 下课啦</view>
+    <view class="quick-btn" bindtap="quickReport" data-text="我到家了">🏠 到家了</view>
+    <view class="quick-btn" bindtap="quickReport" data-text="我准备睡了，一切安好">🌙 睡觉了</view>
+    <view class="quick-btn" bindtap="quickReport" data-text="我在吃饭">🍚 吃饭了</view>
+    <view class="quick-btn" bindtap="quickReport" data-text="一切平安，勿念">❤️ 报平安</view>
+  </view>
+
+  <view class="type-select">
+    <view 
+      class="type-item {{selectedType === item.value ? 'active' : ''}}" 
+      wx:for="{{types}}" 
+      wx:key="value"
+      bindtap="selectType" 
+      data-type="{{item.value}}"
+    >
+      <text class="type-icon">{{item.icon}}</text>
+      <text class="type-label">{{item.label}}</text>
+    </view>
+  </view>
+
+  <view class="input-area">
+    <textarea 
+      class="textarea" 
+      placeholder="想对家人说什么..." 
+      maxlength="200"
+      value="{{content}}"
+      bindinput="onInput"
+    />
+    
+    <!-- 👇 新增：图片上传区域 -->
+    <view class="image-upload-area">
+      <view class="image-item" wx:for="{{images}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill"></image>
+        <view class="delete-btn" bindtap="deleteImage" data-index="{{index}}">×</view>
+      </view>
+      <view class="upload-btn" bindtap="chooseImage" wx:if="{{images.length < 3}}">
+        <text class="plus-icon">+</text>
+        <text class="upload-text">添加图片</text>
+      </view>
+    </view>
+  </view>
+
+  <button class="btn-publish" bindtap="submit">发布报备</button>
+</view>
