@@ -11,8 +11,25 @@
     
     <view class="content">{{report.content}}</view>
     
+    <!-- 👇 新增：详情页支持点击定位 -->
+    <view class="card-location" wx:if="{{report.location}}" bindtap="openLocation">
+      <text class="loc-icon">📍</text>
+      <text class="loc-text">{{report.location}}</text>
+    </view>
+
     <view class="card-images" wx:if="{{report.images && report.images.length > 0}}">
       <image wx:for="{{report.images}}" wx:key="*this" src="{{item}}" mode="widthFix" class="detail-image" bindtap="previewImage" data-urls="{{report.images}}" data-current="{{item}}"></image>
+    </view>
+
+    <view class="action-bar">
+      <view class="like-btn" bindtap="toggleLike">
+        <text class="like-icon">{{report.isLiked ? '❤️' : '🤍'}}</text>
+        <text class="like-count {{report.isLiked ? 'text-red' : ''}}">{{report.likes || 0}}</text>
+      </view>
+      <view class="action-right">
+        <text class="edit-btn" bindtap="goToEdit">修改</text>
+        <text class="delete-report-btn" bindtap="deleteReport">删除</text>
+      </view>
     </view>
   </view>
 
@@ -25,7 +42,10 @@
         <view class="comment-main">
           <view class="comment-header">
             <text class="comment-name">{{item.nickName}}</text>
-            <text class="comment-time">{{item.timeText}}</text>
+            <view class="comment-right">
+              <text class="comment-time">{{item.timeText}}</text>
+              <text class="del-comment-btn" bindtap="deleteComment" data-id="{{item._id}}">×</text>
+            </view>
           </view>
           <view class="comment-content">{{item.content}}</view>
         </view>

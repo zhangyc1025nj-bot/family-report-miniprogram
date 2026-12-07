@@ -10,13 +10,49 @@ Page({
     selectedType: 'status',
     content: '',
     nickName: '',
-    images: []
+    images: [],
+    locationName: '',
+    latitude: 0,  
+    longitude: 0,
+    editId: ''
   },
 
   onLoad: function () {
     const savedName = wx.getStorageSync('myNickName')
     if (savedName) {
       this.setData({ nickName: savedName })
+    }
+  },
+
+  // 👇 每次切到这个页面都会触发，在这里检查有没有要修改的数据
+  onShow: function () {
+    const editData = wx.getStorageSync('edit_report_temp')
+    if (editData && editData.id) {
+      // 说明是从详情页点“修改”跳过来的
+      this.setData({
+        editId: editData.id,
+        content: editData.content || '',
+        selectedType: editData.type || 'status',
+        locationName: editData.location || '',
+        latitude: editData.latitude || 0,
+        longitude: editData.longitude || 0
+      })
+      wx.setNavigationBarTitle({ title: '修改报备' })
+      
+      // 读完立刻清除缓存，防止下次进来还是修改状态
+      wx.removeStorageSync('edit_report_temp')
+    } else {
+      // 正常发布状态
+      this.setData({ 
+        editId: '', 
+        content: '', 
+        selectedType: 'status', 
+        locationName: '', 
+        latitude: 0, 
+        longitude: 0,
+        images: []
+      })
+      wx.setNavigationBarTitle({ title: '发布报备' })
     }
   },
 
@@ -38,6 +74,22 @@ Page({
     wx.vibrateShort()
   },
 
+  chooseLocation: function () {
+    wx.chooseLocation({
+      success: (res) => {
+        this.setData({ 
+          locationName: res.name || res.address,
+          latitude: res.latitude,
+          longitude: res.longitude
+        })
+      }
+    })
+  },
+
+  clearLocation: function () {
+    this.setData({ locationName: '', latitude: 0, longitude: 0 })
+  },
+
   chooseImage: function () {
     wx.chooseMedia({
       count: 3 - this.data.images.length,
@@ -45,9 +97,7 @@ Page({
       sourceType: ['album', 'camera'],
       success: (res) => {
         const tempFiles = res.tempFiles.map(item => item.tempFilePath)
-        this.setData({
-          images: this.data.images.concat(tempFiles)
-        })
+        this.setData({ images: this.data.images.concat(tempFiles) })
       }
     })
   },
@@ -60,7 +110,7 @@ Page({
   },
 
   submit: function () {
-    const { selectedType, content, nickName, images } = this.data
+    const { selectedType, content, nickName, images, locationName, latitude, longitude, editId } = this.data
 
     if (!content.trim()) {
       wx.showToast({ title: '写点什么吧', icon: 'none' })
@@ -71,45 +121,61 @@ Page({
       return
     }
 
-    wx.showLoading({ title: '发布中...' })
+    wx.showLoading({ title: editId ? '保存中...' : '发布中...' })
 
     let uploadTasks = []
     images.forEach((tempPath, index) => {
       const cloudPath = `report_images/${Date.now()}-${index}.png`
-      const uploadTask = wx.cloud.uploadFile({
+      uploadTasks.push(wx.cloud.uploadFile({
         cloudPath: cloudPath,
         filePath: tempPath
-      })
-      uploadTasks.push(uploadTask)
+      }))
     })
 
     Promise.all(uploadTasks)
       .then(resList => {
         const fileIDs = resList.map(res => res.fileID)
         
-        return db.collection('reports').add({
-          data: {
-            type: selectedType,
-            content: content.trim(),
-            nickName: nickName.trim(),
-            images: fileIDs,
-            likes: 0, // 👈 新增：点赞初始值为0
-            createTime: db.serverDate()
-          }
-        })
+        const dataToSave = {
+          type: selectedType,
+          content: content.trim(),
+          nickName: nickName.trim(),
+          location: locationName,
+          latitude: latitude,
+          longitude: longitude
+        }
+
+        if (fileIDs.length > 0) {
+          dataToSave.images = fileIDs
+        }
+
+        if (editId) {
+          return db.collection('reports').doc(editId).update({
+            data: dataToSave
+          })
+        } else {
+          dataToSave.likes = 0
+          dataToSave.createTime = db.serverDate()
+          return db.collection('reports').add({ data: dataToSave })
+        }
       })
       .then(() => {
         wx.hideLoading()
         wx.setStorageSync('myNickName', nickName.trim())
-        wx.showToast({ title: '已发布', icon: 'success' })
-        this.setData({ content: '', images: [] })
+        wx.showToast({ title: editId ? '修改成功' : '已发布', icon: 'success' })
+        this.setData({ content: '', images: [], locationName: '', latitude: 0, longitude: 0 })
         setTimeout(() => {
-          wx.switchTab({ url: '/pages/index/index' })
+          if (editId) {
+            // 因为发布页是 TabBar，修改完不能直接退，得先切回首页
+            wx.switchTab({ url: '/pages/index/index' })
+          } else {
+            wx.switchTab({ url: '/pages/index/index' })
+          }
         }, 800)
       })
       .catch(err => {
         wx.hideLoading()
-        wx.showModal({ title: '发布失败', content: JSON.stringify(err), showCancel: false })
+        wx.showModal({ title: '操作失败', content: JSON.stringify(err), showCancel: false })
       })
   }
 })

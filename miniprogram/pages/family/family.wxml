@@ -1,17 +1,24 @@
 <view class="family-container">
   <view class="header">
     <text class="title">我的家人</text>
-    <text class="subtitle">根据历史报备自动生成</text>
+    <text class="subtitle">点击卡片可以查看 TA 的主页</text>
   </view>
 
   <view class="member-list" wx:if="{{members.length > 0}}">
-    <view class="member-card" wx:for="{{members}}" wx:key="name">
+    <!-- 👇 这里加了跳转事件和名字参数 -->
+    <view class="member-card" wx:for="{{members}}" wx:key="name" bindtap="goToMember" data-name="{{item.name}}">
+      
       <view class="avatar">{{item.name[0]}}</view>
       <view class="info">
         <text class="name">{{item.name}}</text>
         <text class="count">共报备 {{item.count}} 次</text>
       </view>
-      <view class="tag">家庭成员</view>
+      
+      <!-- 催报备按钮，用 catchtap 阻止冒泡，防止点击它的时候也跳转页面 -->
+      <view class="urge-btn" catchtap="urgeMember" data-name="{{item.name}}">
+        <text>⏰ 催一催</text>
+      </view>
+
     </view>
   </view>
 

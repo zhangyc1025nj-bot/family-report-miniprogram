@@ -3,6 +3,8 @@ const db = wx.cloud.database()
 Page({
   data: {
     reports: [],
+    allReports: [], 
+    currentFilter: 'all', 
     myZoneName: '墨尔本',
     cnTime: '',
     myTime: '',
@@ -75,7 +77,11 @@ Page({
             isLiked: likedIds.includes(item._id)
           }
         })
-        this.setData({ reports: list })
+        
+        this.setData({ allReports: list }, () => {
+          this.changeFilter({ currentTarget: { dataset: { type: this.data.currentFilter } } })
+        })
+        
         if (callback) callback()
       })
       .catch(err => {
@@ -84,23 +90,52 @@ Page({
       })
   },
 
+  changeFilter: function (e) {
+    const type = e.currentTarget.dataset.type
+    let filteredList = this.data.allReports
+    
+    if (type !== 'all') {
+      filteredList = this.data.allReports.filter(item => item.type === type)
+    }
+
+    this.setData({ 
+      currentFilter: type,
+      reports: filteredList
+    })
+  },
+
+  // 👇 新增：打开地图查看位置
+  openLocation: function (e) {
+    const { lat, lng, name } = e.currentTarget.dataset
+    if (!lat || !lng) {
+      wx.showToast({ title: '该地点无坐标数据', icon: 'none' })
+      return
+    }
+    
+    wx.openLocation({
+      latitude: Number(lat),
+      longitude: Number(lng),
+      name: name,
+      scale: 18
+    })
+  },
+
   toggleLike: function (e) {
     const id = e.currentTarget.dataset.id
     const isLiked = e.currentTarget.dataset.liked
-    const reports = this.data.reports
-    const index = reports.findIndex(item => item._id === id)
-    
+    const allReports = this.data.allReports
+    const index = allReports.findIndex(item => item._id === id)
     if (index === -1) return
 
     const newIsLiked = !isLiked
-    const newLikes = newIsLiked ? (reports[index].likes || 0) + 1 : Math.max(0, (reports[index].likes || 0) - 1)
+    const newLikes = newIsLiked ? (allReports[index].likes || 0) + 1 : Math.max(0, (allReports[index].likes || 0) - 1)
     
-    const key = `reports[${index}].isLiked`
-    const keyCount = `reports[${index}].likes`
     this.setData({
-      [key]: newIsLiked,
-      [keyCount]: newLikes
+      [`allReports[${index}].isLiked`]: newIsLiked,
+      [`allReports[${index}].likes`]: newLikes
     })
+    
+    this.changeFilter({ currentTarget: { dataset: { type: this.data.currentFilter } } })
 
     let likedIds = wx.getStorageSync('likedReports') || []
     if (newIsLiked) {
@@ -111,17 +146,12 @@ Page({
     wx.setStorageSync('likedReports', likedIds)
 
     db.collection('reports').doc(id).update({
-      data: {
-        likes: db.command.inc(newIsLiked ? 1 : -1)
-      }
-    }).catch(err => {
-      console.error('更新点赞失败', err)
-    })
+      data: { likes: db.command.inc(newIsLiked ? 1 : -1) }
+    }).catch(err => { console.error(err) })
   },
 
   deleteReport: function (e) {
     const id = e.currentTarget.dataset.id
-    const name = e.currentTarget.dataset.name
     
     wx.showModal({
       title: '删除报备',
@@ -160,6 +190,12 @@ Page({
     const id = e.currentTarget.dataset.id
     wx.navigateTo({
       url: `/pages/detail/detail?id=${id}`
+    })
+  },
+
+  goToMessage: function () {
+    wx.navigateTo({
+      url: '/pages/message/message'
     })
   }
 })

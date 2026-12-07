@@ -11,7 +11,6 @@ Page({
   },
 
   onShow: function () {
-    // 读取本地缓存
     this.setData({
       nickName: wx.getStorageSync('myNickName') || '',
       timeZoneIndex: wx.getStorageSync('myTimeZoneIndex') || 0,
@@ -44,14 +43,12 @@ Page({
       success: (res) => {
         if (res[tmplId] === 'accept') {
           wx.showToast({ title: '授权成功！', icon: 'success' })
-          // 授权成功后，把用户的设置存进云数据库
           this.saveSettingsToCloud()
         }
       }
     })
   },
 
-  // 👇 新增：把用户填写的设置存入数据库
   saveSettingsToCloud: function() {
     const { nickName, customNote, remindTime } = this.data
     db.collection('user_settings').add({
@@ -63,6 +60,18 @@ Page({
       }
     }).then(() => {
       console.log('用户设置已保存到云端')
+    })
+  },
+
+  // 👇 新增：跳转到我的个人主页
+  goToMyReports: function () {
+    const name = this.data.nickName
+    if (!name) {
+      wx.showToast({ title: '请先设置你的称呼', icon: 'none' })
+      return
+    }
+    wx.navigateTo({
+      url: `/pages/member/member?name=${name}`
     })
   }
 })

@@ -7,6 +7,12 @@
     </view>
   </view>
 
+  <!-- 👇 新增：我的报备入口 -->
+  <view class="my-report-entry" bindtap="goToMyReports">
+    <text class="entry-text">📝 我的报备记录</text>
+    <text class="entry-arrow">></text>
+  </view>
+
   <view class="setting-list">
     <view class="setting-item">
       <text class="label">我的称呼</text>
@@ -20,13 +26,11 @@
       </picker>
     </view>
 
-    <!-- 👇 新增：自定义备注 -->
     <view class="setting-item">
       <text class="label">提醒备注</text>
       <input class="input-val" placeholder="如：记得吃药" value="{{customNote}}" bindinput="saveNote" />
     </view>
 
-    <!-- 👇 新增：自定义提醒时间 -->
     <view class="setting-item">
       <text class="label">提醒时间</text>
       <picker mode="time" value="{{remindTime}}" bindchange="changeTime">

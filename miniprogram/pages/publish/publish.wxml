@@ -1,7 +1,7 @@
 <view class="container">
   <view class="nickname-area">
     <text class="nickname-label">我是：</text>
-    <input class="nickname-input" placeholder="填你的称呼，如：老妈" value="{{nickName}}" bindinput="onNicknameInput" />
+    <input class="nickname-input" placeholder="填你的称呼" value="{{nickName}}" bindinput="onNicknameInput" />
   </view>
 
   <view class="quick-area">
@@ -13,28 +13,21 @@
   </view>
 
   <view class="type-select">
-    <view 
-      class="type-item {{selectedType === item.value ? 'active' : ''}}" 
-      wx:for="{{types}}" 
-      wx:key="value"
-      bindtap="selectType" 
-      data-type="{{item.value}}"
-    >
+    <view class="type-item {{selectedType === item.value ? 'active' : ''}}" wx:for="{{types}}" wx:key="value" bindtap="selectType" data-type="{{item.value}}">
       <text class="type-icon">{{item.icon}}</text>
       <text class="type-label">{{item.label}}</text>
     </view>
   </view>
 
   <view class="input-area">
-    <textarea 
-      class="textarea" 
-      placeholder="想对家人说什么..." 
-      maxlength="200"
-      value="{{content}}"
-      bindinput="onInput"
-    />
+    <textarea class="textarea" placeholder="想对家人说什么..." maxlength="200" value="{{content}}" bindinput="onInput" />
     
-    <!-- 👇 新增：图片上传区域 -->
+    <view class="location-area" bindtap="chooseLocation">
+      <text class="location-icon">📍</text>
+      <text class="location-text {{locationName ? 'has-location' : ''}}">{{locationName || '添加当前位置'}}</text>
+      <text class="location-close" wx:if="{{locationName}}" catchtap="clearLocation">×</text>
+    </view>
+
     <view class="image-upload-area">
       <view class="image-item" wx:for="{{images}}" wx:key="*this">
         <image src="{{item}}" mode="aspectFill"></image>
@@ -47,5 +40,6 @@
     </view>
   </view>
 
-  <button class="btn-publish" bindtap="submit">发布报备</button>
+  <!-- 👇 这里最关键：动态显示文字 -->
+  <button class="btn-publish" bindtap="submit">{{editId ? '保存修改' : '发布报备'}}</button>
 </view>

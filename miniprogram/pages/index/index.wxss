@@ -8,7 +8,6 @@ page {
 .container {
   padding: 32rpx !important;
   width: 100% !important;
-  max-width: 100% !important;
   box-sizing: border-box;
 }
 
@@ -18,11 +17,23 @@ page {
   flex-direction: column;
 }
 
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 12rpx;
+}
+
 .title {
   font-size: 40rpx;
   font-weight: 700;
   color: #1A1A1A;
-  margin-bottom: 12rpx;
+}
+
+.msg-icon {
+  font-size: 40rpx;
+  padding: 10rpx;
 }
 
 .time-zones {
@@ -35,6 +46,28 @@ page {
 .divider {
   margin: 0 16rpx;
   color: #DCDCDC;
+}
+
+.filter-bar {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.filter-item {
+  font-size: 26rpx;
+  padding: 8rpx 24rpx;
+  background: #FFF;
+  color: #666;
+  border-radius: 30rpx;
+  border: 1rpx solid #EEE;
+}
+.filter-item.active {
+  background: #E8F8EF;
+  color: #07C160;
+  border-color: #07C160;
+  font-weight: 600;
 }
 
 .card {
@@ -111,6 +144,27 @@ page {
   text-overflow: ellipsis;
 }
 
+/* 👇 新增：首页卡片里的位置样式 */
+.card-location {
+  display: inline-flex;
+  align-items: center;
+  background: #F7F7F8;
+  padding: 8rpx 16rpx;
+  border-radius: 8rpx;
+  margin-top: 16rpx;
+}
+
+.loc-icon {
+  font-size: 22rpx;
+  margin-right: 6rpx;
+}
+
+.loc-text {
+  font-size: 24rpx;
+  color: #07C160;
+  font-weight: 500;
+}
+
 .card-images {
   display: flex;
   flex-wrap: wrap;
@@ -125,7 +179,6 @@ page {
   background-color: #F7F7F8;
 }
 
-/* 👇 新增：底部点赞样式 */
 .card-footer {
   display: flex;
   justify-content: flex-end;

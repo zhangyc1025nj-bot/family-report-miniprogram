@@ -5,7 +5,9 @@
     "pages/detail/detail",
     "pages/mine/mine",
     "pages/calendar/calendar",
-    "pages/family/family"
+    "pages/family/family",
+    "pages/member/member",
+    "pages/message/message"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F7F7F8",
@@ -39,5 +41,6 @@
       }
     ]
   },
+  "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json"
 }

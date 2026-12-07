@@ -1,0 +1,67 @@
+page { background: #F7F7F8; }
+.member-container { padding: 32rpx; }
+
+.profile-card {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 40rpx 32rpx;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+  margin-bottom: 40rpx;
+}
+
+.avatar-big {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background: #07C160;
+  color: #FFFFFF;
+  font-size: 48rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 32rpx;
+}
+
+.profile-info { display: flex; flex-direction: column; }
+.name-big { font-size: 40rpx; font-weight: 700; color: #1A1A1A; margin-bottom: 8rpx; }
+.desc { font-size: 24rpx; color: #999999; }
+
+.timeline-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1A1A1A;
+  margin-bottom: 24rpx;
+  padding-left: 12rpx;
+  border-left: 6rpx solid #07C160;
+}
+
+.card {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.time { font-size: 24rpx; color: #999999; }
+.tag { padding: 8rpx 20rpx; border-radius: 20rpx; font-size: 22rpx; }
+.tag-status { background: #E8F8EF; color: #07C160; }
+.tag-trip { background: #E8F1FF; color: #3B82F6; }
+.tag-mood { background: #FFF3E8; color: #FF9F43; }
+
+.content { font-size: 28rpx; color: #333333; line-height: 1.6; }
+
+.card-images { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 20rpx; }
+.card-image { width: 200rpx; height: 200rpx; border-radius: 12rpx; background-color: #F7F7F8; }
+
+.empty { text-align: center; padding: 100rpx 0; color: #999999; font-size: 28rpx; }

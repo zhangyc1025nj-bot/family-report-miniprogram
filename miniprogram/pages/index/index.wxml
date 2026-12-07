@@ -1,6 +1,11 @@
 <view class="container">
   <view class="header">
-    <text class="title">家庭动态</text>
+    <view class="header-top">
+      <text class="title">家庭动态</text>
+      <view class="msg-icon" bindtap="goToMessage">
+        <text>✉️</text>
+      </view>
+    </view>
     <view class="time-zones">
       <text>{{myZoneName}} {{myTime}}</text>
       <text class="divider">|</text>
@@ -8,8 +13,14 @@
     </view>
   </view>
 
+  <view class="filter-bar">
+    <view class="filter-item {{currentFilter === 'all' ? 'active' : ''}}" bindtap="changeFilter" data-type="all">全部</view>
+    <view class="filter-item {{currentFilter === 'status' ? 'active' : ''}}" bindtap="changeFilter" data-type="status">状态</view>
+    <view class="filter-item {{currentFilter === 'trip' ? 'active' : ''}}" bindtap="changeFilter" data-type="trip">行程</view>
+    <view class="filter-item {{currentFilter === 'mood' ? 'active' : ''}}" bindtap="changeFilter" data-type="mood">心情</view>
+  </view>
+
   <view class="list" wx:if="{{reports.length > 0}}">
-    <!-- 👇 这里加了 bindlongpress="deleteReport" 长按删除 -->
     <view class="card" wx:for="{{reports}}" wx:key="_id" 
           bindtap="goToDetail" 
           bindlongpress="deleteReport" 
@@ -26,6 +37,16 @@
       </view>
       
       <view class="content content-text">{{item.content}}</view>
+
+      <!-- 👇 修改：加了 catchtap 阻止冒泡（防止点位置的时候跳到详情页），并传递经纬度 -->
+      <view class="card-location" wx:if="{{item.location}}" 
+            catchtap="openLocation" 
+            data-lat="{{item.latitude}}" 
+            data-lng="{{item.longitude}}" 
+            data-name="{{item.location}}">
+        <text class="loc-icon">📍</text>
+        <text class="loc-text">{{item.location}}</text>
+      </view>
 
       <view class="card-images" wx:if="{{item.images && item.images.length > 0}}">
         <image wx:for="{{item.images}}" wx:for-item="imgUrl" wx:key="*this" src="{{imgUrl}}" mode="aspectFill" class="card-image"></image>
