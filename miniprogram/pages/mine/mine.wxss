@@ -1,0 +1,17 @@
+page { background: #F7F7F8; }
+.mine-container { padding: 32rpx; }
+.profile-card { background: #FFFFFF; border-radius: 24rpx; padding: 40rpx 32rpx; display: flex; align-items: center; box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04); margin-bottom: 32rpx; }
+.avatar-big { width: 120rpx; height: 120rpx; border-radius: 50%; background: #07C160; color: #FFFFFF; font-size: 48rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-right: 32rpx; }
+.profile-info { display: flex; flex-direction: column; }
+.name-big { font-size: 40rpx; font-weight: 700; color: #1A1A1A; margin-bottom: 8rpx; }
+.desc { font-size: 24rpx; color: #999999; }
+.setting-list { background: #FFFFFF; border-radius: 24rpx; padding: 0 32rpx; box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04); }
+.setting-item { display: flex; justify-content: space-between; align-items: center; padding: 32rpx 0; border-bottom: 1rpx solid #EEEEEE; }
+.no-border { border-bottom: none; }
+.label { font-size: 30rpx; color: #333333; font-weight: 500; }
+.input-val { text-align: right; font-size: 30rpx; color: #07C160; flex: 1; }
+.picker-val { font-size: 30rpx; color: #07C160; }
+.value { font-size: 28rpx; color: #999999; }
+.sub-btn { background: #E8F8EF; color: #07C160; font-size: 24rpx; padding: 0 24rpx; border-radius: 30rpx; margin: 0; line-height: 56rpx; height: 56rpx; font-weight: 500; }
+.sub-btn::after { border: none; }
+.tips { margin-top: 40rpx; text-align: center; font-size: 24rpx; color: #999999; line-height: 1.5; }

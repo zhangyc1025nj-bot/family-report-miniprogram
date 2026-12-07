@@ -1,0 +1,21 @@
+<view class="family-container">
+  <view class="header">
+    <text class="title">我的家人</text>
+    <text class="subtitle">根据历史报备自动生成</text>
+  </view>
+
+  <view class="member-list" wx:if="{{members.length > 0}}">
+    <view class="member-card" wx:for="{{members}}" wx:key="name">
+      <view class="avatar">{{item.name[0]}}</view>
+      <view class="info">
+        <text class="name">{{item.name}}</text>
+        <text class="count">共报备 {{item.count}} 次</text>
+      </view>
+      <view class="tag">家庭成员</view>
+    </view>
+  </view>
+
+  <view class="empty" wx:else>
+    <text>还没有家人发过报备哦~</text>
+  </view>
+</view>

@@ -1,8 +1,7 @@
-/* 👇 新增：强制让页面铺满，去除两边多余空白 */
 page {
   background: #F7F7F8 !important;
   width: 100% !important;
-  max-width: 100% !important; /* 防止被限制宽度 */
+  max-width: 100% !important;
   box-sizing: border-box;
 }
 
@@ -12,7 +11,7 @@ page {
   max-width: 100% !important;
   box-sizing: border-box;
 }
-/* 下面是原有的样式，保持不变 */
+
 .header {
   padding: 20rpx 0 32rpx;
   display: flex;
@@ -44,7 +43,7 @@ page {
   padding: 24rpx;
   margin-bottom: 20rpx;
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
-  width: 100%; /* 确保卡片本身也是满宽的 */
+  width: 100%;
   box-sizing: border-box;
 }
 
@@ -66,7 +65,7 @@ page {
   font-size: 32rpx;
   font-weight: 600;
   margin-right: 20rpx;
-  flex-shrink: 0; /* 防止头像被挤压 */
+  flex-shrink: 0;
 }
 
 .info {
@@ -124,6 +123,37 @@ page {
   height: 200rpx;
   border-radius: 12rpx;
   background-color: #F7F7F8;
+}
+
+/* 👇 新增：底部点赞样式 */
+.card-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #F5F5F5;
+}
+
+.like-btn {
+  display: flex;
+  align-items: center;
+  padding: 4rpx 16rpx;
+  border-radius: 20rpx;
+  background: #F7F7F8;
+}
+
+.like-icon {
+  font-size: 28rpx;
+  margin-right: 8rpx;
+}
+
+.like-count {
+  font-size: 24rpx;
+  color: #999;
+}
+
+.text-red {
+  color: #FF4757;
 }
 
 .empty {

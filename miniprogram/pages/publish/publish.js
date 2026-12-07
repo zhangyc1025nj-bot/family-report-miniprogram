@@ -10,7 +10,7 @@ Page({
     selectedType: 'status',
     content: '',
     nickName: '',
-    images: [] // 存放本地图片临时路径
+    images: []
   },
 
   onLoad: function () {
@@ -38,7 +38,6 @@ Page({
     wx.vibrateShort()
   },
 
-  // 👇 新增：选择图片
   chooseImage: function () {
     wx.chooseMedia({
       count: 3 - this.data.images.length,
@@ -53,7 +52,6 @@ Page({
     })
   },
 
-  // 👇 新增：删除某张图片
   deleteImage: function (e) {
     const index = e.currentTarget.dataset.index
     const images = this.data.images
@@ -75,7 +73,6 @@ Page({
 
     wx.showLoading({ title: '发布中...' })
 
-    // 👇 核心逻辑：先把图片传到云存储，拿到网络链接，再发布文字
     let uploadTasks = []
     images.forEach((tempPath, index) => {
       const cloudPath = `report_images/${Date.now()}-${index}.png`
@@ -86,19 +83,17 @@ Page({
       uploadTasks.push(uploadTask)
     })
 
-    // 等待所有图片都上传完
     Promise.all(uploadTasks)
       .then(resList => {
-        // 提取云存储中的图片 fileID
         const fileIDs = resList.map(res => res.fileID)
         
-        // 写入数据库
         return db.collection('reports').add({
           data: {
             type: selectedType,
             content: content.trim(),
             nickName: nickName.trim(),
-            images: fileIDs, // 把图片ID存进数据库
+            images: fileIDs,
+            likes: 0, // 👈 新增：点赞初始值为0
             createTime: db.serverDate()
           }
         })
@@ -107,17 +102,13 @@ Page({
         wx.hideLoading()
         wx.setStorageSync('myNickName', nickName.trim())
         wx.showToast({ title: '已发布', icon: 'success' })
-        
-        // 清空输入框和图片
         this.setData({ content: '', images: [] })
-        
         setTimeout(() => {
           wx.switchTab({ url: '/pages/index/index' })
         }, 800)
       })
       .catch(err => {
         wx.hideLoading()
-        console.error('发布失败', err)
         wx.showModal({ title: '发布失败', content: JSON.stringify(err), showCancel: false })
       })
   }

@@ -1,0 +1,46 @@
+<view class="mine-container">
+  <view class="profile-card">
+    <view class="avatar-big">{{nickName ? nickName[0] : '家'}}</view>
+    <view class="profile-info">
+      <text class="name-big">{{nickName || '未设置昵称'}}</text>
+      <text class="desc">点击下方可修改你的专属称呼</text>
+    </view>
+  </view>
+
+  <view class="setting-list">
+    <view class="setting-item">
+      <text class="label">我的称呼</text>
+      <input class="input-val" placeholder="如：老妈" value="{{nickName}}" bindinput="saveNickName" />
+    </view>
+
+    <view class="setting-item">
+      <text class="label">我的时区</text>
+      <picker bindchange="changeTimeZone" value="{{timeZoneIndex}}" range="{{timeZones}}">
+        <view class="picker-val">{{timeZones[timeZoneIndex]}} ></view>
+      </picker>
+    </view>
+
+    <!-- 👇 新增：自定义备注 -->
+    <view class="setting-item">
+      <text class="label">提醒备注</text>
+      <input class="input-val" placeholder="如：记得吃药" value="{{customNote}}" bindinput="saveNote" />
+    </view>
+
+    <!-- 👇 新增：自定义提醒时间 -->
+    <view class="setting-item">
+      <text class="label">提醒时间</text>
+      <picker mode="time" value="{{remindTime}}" bindchange="changeTime">
+        <view class="picker-val">{{remindTime}} ></view>
+      </picker>
+    </view>
+
+    <view class="setting-item no-border">
+      <text class="label">每日报备提醒</text>
+      <button class="sub-btn" bindtap="subscribeMsg">开启提醒</button>
+    </view>
+  </view>
+
+  <view class="tips">
+    <text>提示：设置好偏好后，点击“开启提醒”授权即可生效</text>
+  </view>
+</view>
