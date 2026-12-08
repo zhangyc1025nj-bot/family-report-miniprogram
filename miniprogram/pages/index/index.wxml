@@ -2,14 +2,25 @@
   <view class="header">
     <view class="header-top">
       <text class="title">家庭动态</text>
-      <view class="msg-icon" bindtap="goToMessage">
-        <text>✉️</text>
+      
+      <view class="msg-icon-wrapper" bindtap="goToMessage">
+        <text class="msg-icon">✉️</text>
+        <view class="red-dot" wx:if="{{hasUnread}}"></view>
       </view>
+      
     </view>
+    
     <view class="time-zones">
       <text>{{myZoneName}} {{myTime}}</text>
-      <text class="divider">|</text>
+      <text class="divider">✦</text>
       <text>南京 {{cnTime}}</text>
+    </view>
+    
+    <!-- 👇 修改：这里的变量名换成了 my 和 home -->
+    <view class="weather-bar" wx:if="{{weather}}">
+      <text class="w-item">{{weather.my.icon}} {{weather.my.city}} {{weather.my.temp}}°C</text>
+      <text class="w-divider">/</text>
+      <text class="w-item">{{weather.home.icon}} {{weather.home.city}} {{weather.home.temp}}°C</text>
     </view>
   </view>
 
@@ -33,12 +44,17 @@
           <text class="name">{{item.nickName}}</text>
           <text class="time">{{item.timeText}}</text>
         </view>
-        <view class="tag tag-{{item.type}}">{{item.typeText}}</view>
+        
+        <view class="tag-area">
+          <view class="tag tag-{{item.type}}">{{item.typeText}}</view>
+          <view class="comment-badge" wx:if="{{item.commentCount > 0}}">
+            💬 {{item.commentCount}}
+          </view>
+        </view>
       </view>
       
-      <view class="content content-text">{{item.content}}</view>
+      <view class="content content-text" user-select="true">{{item.content}}</view>
 
-      <!-- 👇 修改：加了 catchtap 阻止冒泡（防止点位置的时候跳到详情页），并传递经纬度 -->
       <view class="card-location" wx:if="{{item.location}}" 
             catchtap="openLocation" 
             data-lat="{{item.latitude}}" 
@@ -53,15 +69,19 @@
       </view>
 
       <view class="card-footer">
-        <view class="like-btn" catchtap="toggleLike" data-id="{{item._id}}" data-liked="{{item.isLiked}}">
+        <view class="like-btn {{item.isLiked ? 'liked' : ''}}" catchtap="toggleLike" data-id="{{item._id}}" data-liked="{{item.isLiked}}">
           <text class="like-icon">{{item.isLiked ? '❤️' : '🤍'}}</text>
-          <text class="like-count {{item.isLiked ? 'text-red' : ''}}">{{item.likes || 0}}</text>
+          <text class="like-count">{{item.likes || 0}} 赞</text>
         </view>
       </view>
     </view>
   </view>
 
   <view class="empty" wx:else>
-    <text>还没有报备，去发一条吧</text>
+    <text class="empty-icon">✦</text>
+    <text class="empty-text">这里还空空的哦</text>
+    <text class="empty-desc">发一条报备，让家人知道你一切都好</text>
+    <button class="empty-btn" bindtap="goToPublish">去发第一条报备</button>
   </view>
+
 </view>

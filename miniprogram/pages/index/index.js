@@ -8,7 +8,9 @@ Page({
     myZoneName: '墨尔本',
     cnTime: '',
     myTime: '',
-    timer: null
+    timer: null,
+    hasUnread: false,
+    weather: null
   },
 
   onLoad: function () {
@@ -16,11 +18,41 @@ Page({
     this.data.timer = setInterval(() => {
       this.updateTime()
     }, 1000)
+    this.getWeather()
   },
 
   onShow: function () {
     this.loadReports()
     this.updateTime()
+    this.checkUnread()
+    this.getWeather() // 每次回到首页刷新天气，确保切换时区后能立马更新
+  },
+
+  // 👇 核心修复：根据时区发送不同的城市参数
+  getWeather: function () {
+    const zoneIndex = wx.getStorageSync('myTimeZoneIndex') || 0
+    // 英文字母对应云函数请求的英文城市名
+    const zones = [
+      { name: '墨尔本', code: 'Melbourne' },
+      { name: '南京', code: 'Nanjing' },
+      { name: '伦敦', code: 'London' },
+      { name: '纽约', code: 'New York' }
+    ]
+    const currentCityCode = zones[zoneIndex].code
+
+    wx.cloud.callFunction({
+      name: 'getWeather',
+      data: {
+        myCity: currentCityCode,
+        homeCity: 'Nanjing'
+      }
+    }).then(res => {
+      if (res.result && res.result.success) {
+        this.setData({ weather: res.result })
+      }
+    }).catch(err => {
+      console.log('获取天气失败', err)
+    })
   },
 
   onUnload: function () {
@@ -31,9 +63,25 @@ Page({
 
   onPullDownRefresh: function () {
     this.loadReports(() => {
+      this.checkUnread()
+      this.getWeather()
       wx.stopPullDownRefresh()
       wx.showToast({ title: '已刷新', icon: 'none' })
     })
+  },
+
+  checkUnread: function () {
+    const myName = wx.getStorageSync('myNickName') || ''
+    const lastReadTime = wx.getStorageSync('lastReadMessageTime') || 0
+
+    db.collection('comments').orderBy('createTime', 'desc').get().then(res => {
+      const hasNew = res.data.some(item => {
+        if (item.nickName === myName) return false;
+        if (lastReadTime === 0) return true;
+        return new Date(item.createTime).getTime() > lastReadTime;
+      })
+      this.setData({ hasUnread: hasNew })
+    }).catch(err => { console.log('检查未读失败', err) })
   },
 
   updateTime: function () {
@@ -47,77 +95,57 @@ Page({
     ]
     const myZone = zones[zoneIndex]
 
-    const myTimeStr = now.toLocaleTimeString(myZone.lang, { 
-      timeZone: myZone.code, hour: '2-digit', minute: '2-digit' 
-    })
-    const cnTimeStr = now.toLocaleTimeString('zh-CN', { 
-      timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit' 
-    })
+    const myTimeStr = now.toLocaleTimeString(myZone.lang, { timeZone: myZone.code, hour: '2-digit', minute: '2-digit' })
+    const cnTimeStr = now.toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit' })
 
-    this.setData({
-      myZoneName: myZone.name,
-      myTime: myTimeStr,
-      cnTime: cnTimeStr
-    })
+    this.setData({ myZoneName: myZone.name, myTime: myTimeStr, cnTime: cnTimeStr })
   },
 
   loadReports: function (callback) {
     const likedIds = wx.getStorageSync('likedReports') || []
 
-    db.collection('reports')
-      .orderBy('createTime', 'desc')
-      .get()
-      .then(res => {
-        const typeMap = { status: '状态', trip: '行程', mood: '心情' }
-        const list = res.data.map(item => {
-          return {
-            ...item,
-            typeText: typeMap[item.type] || '报备',
-            timeText: this.formatTime(item.createTime),
-            isLiked: likedIds.includes(item._id)
-          }
-        })
-        
-        this.setData({ allReports: list }, () => {
-          this.changeFilter({ currentTarget: { dataset: { type: this.data.currentFilter } } })
-        })
-        
-        if (callback) callback()
+    Promise.all([
+      db.collection('reports').orderBy('createTime', 'desc').get(),
+      db.collection('comments').get()
+    ]).then(([reportRes, commentRes]) => {
+      const allComments = commentRes.data
+      const typeMap = { status: '状态', trip: '行程', mood: '心情' }
+      
+      const list = reportRes.data.map(item => {
+        const cCount = allComments.filter(c => c.reportId === item._id).length
+        return {
+          ...item,
+          typeText: typeMap[item.type] || '报备',
+          timeText: this.formatTime(item.createTime),
+          isLiked: likedIds.includes(item._id),
+          commentCount: cCount
+        }
       })
-      .catch(err => {
-        console.error('加载失败', err)
-        if (callback) callback()
+      
+      this.setData({ allReports: list }, () => {
+        this.changeFilter({ currentTarget: { dataset: { type: this.data.currentFilter } } })
       })
+      
+      if (callback) callback()
+    }).catch(err => {
+      console.error('加载失败', err)
+      if (callback) callback()
+    })
   },
 
   changeFilter: function (e) {
     const type = e.currentTarget.dataset.type
     let filteredList = this.data.allReports
-    
     if (type !== 'all') {
       filteredList = this.data.allReports.filter(item => item.type === type)
     }
-
-    this.setData({ 
-      currentFilter: type,
-      reports: filteredList
-    })
+    this.setData({ currentFilter: type, reports: filteredList })
   },
 
-  // 👇 新增：打开地图查看位置
   openLocation: function (e) {
     const { lat, lng, name } = e.currentTarget.dataset
-    if (!lat || !lng) {
-      wx.showToast({ title: '该地点无坐标数据', icon: 'none' })
-      return
-    }
-    
-    wx.openLocation({
-      latitude: Number(lat),
-      longitude: Number(lng),
-      name: name,
-      scale: 18
-    })
+    if (!lat || !lng) return
+    wx.openLocation({ latitude: Number(lat), longitude: Number(lng), name: name, scale: 18 })
   },
 
   toggleLike: function (e) {
@@ -138,11 +166,8 @@ Page({
     this.changeFilter({ currentTarget: { dataset: { type: this.data.currentFilter } } })
 
     let likedIds = wx.getStorageSync('likedReports') || []
-    if (newIsLiked) {
-      likedIds.push(id)
-    } else {
-      likedIds = likedIds.filter(item => item !== id)
-    }
+    if (newIsLiked) likedIds.push(id)
+    else likedIds = likedIds.filter(item => item !== id)
     wx.setStorageSync('likedReports', likedIds)
 
     db.collection('reports').doc(id).update({
@@ -152,11 +177,10 @@ Page({
 
   deleteReport: function (e) {
     const id = e.currentTarget.dataset.id
-    
     wx.showModal({
       title: '删除报备',
       content: `确定要删除这条报备吗？`,
-      confirmColor: '#FF4757',
+      confirmColor: '#8b1a1a',
       success: (res) => {
         if (res.confirm) {
           wx.showLoading({ title: '删除中...' })
@@ -188,14 +212,14 @@ Page({
 
   goToDetail: function(e) {
     const id = e.currentTarget.dataset.id
-    wx.navigateTo({
-      url: `/pages/detail/detail?id=${id}`
-    })
+    wx.navigateTo({ url: `/pages/detail/detail?id=${id}` })
   },
 
   goToMessage: function () {
-    wx.navigateTo({
-      url: '/pages/message/message'
-    })
+    wx.navigateTo({ url: '/pages/message/message' })
+  },
+
+  goToPublish: function () {
+    wx.switchTab({ url: '/pages/publish/publish' })
   }
 })

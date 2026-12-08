@@ -24,11 +24,9 @@ Page({
     }
   },
 
-  // 👇 每次切到这个页面都会触发，在这里检查有没有要修改的数据
   onShow: function () {
     const editData = wx.getStorageSync('edit_report_temp')
     if (editData && editData.id) {
-      // 说明是从详情页点“修改”跳过来的
       this.setData({
         editId: editData.id,
         content: editData.content || '',
@@ -38,11 +36,8 @@ Page({
         longitude: editData.longitude || 0
       })
       wx.setNavigationBarTitle({ title: '修改报备' })
-      
-      // 读完立刻清除缓存，防止下次进来还是修改状态
       wx.removeStorageSync('edit_report_temp')
     } else {
-      // 正常发布状态
       this.setData({ 
         editId: '', 
         content: '', 
@@ -71,6 +66,29 @@ Page({
   quickReport: function (e) {
     const text = e.currentTarget.dataset.text
     this.setData({ content: text })
+    wx.vibrateShort()
+  },
+
+  // 👇 修复：强制刷新 textarea 并移动光标
+  insertAt: function (e) {
+    const name = e.currentTarget.dataset.name
+    let currentContent = this.data.content
+    
+    // 如果原本有字且结尾没有空格，就先加个空格
+    if (currentContent && !currentContent.endsWith(' ')) {
+      currentContent += ' '
+    }
+    
+    const newContent = currentContent + '@' + name + ' '
+    
+    // 核心黑科技：先把内容置空，然后在下一个事件循环里塞入新内容，强制 textarea 刷新
+    this.setData({ content: '' }, () => {
+      this.setData({ 
+        content: newContent,
+        cursor: newContent.length // 让光标跳到最后
+      })
+    })
+    
     wx.vibrateShort()
   },
 
@@ -107,6 +125,12 @@ Page({
     const images = this.data.images
     images.splice(index, 1)
     this.setData({ images })
+  },
+
+  previewImage: function (e) {
+    const current = e.currentTarget.dataset.current
+    const urls = e.currentTarget.dataset.urls
+    wx.previewImage({ current, urls })
   },
 
   submit: function () {
@@ -166,7 +190,6 @@ Page({
         this.setData({ content: '', images: [], locationName: '', latitude: 0, longitude: 0 })
         setTimeout(() => {
           if (editId) {
-            // 因为发布页是 TabBar，修改完不能直接退，得先切回首页
             wx.switchTab({ url: '/pages/index/index' })
           } else {
             wx.switchTab({ url: '/pages/index/index' })

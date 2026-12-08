@@ -1,219 +1,79 @@
 page {
-  background: #F7F7F8;
+  background-color: #f0e6d0 !important;
+  font-family: 'Cinzel', 'EB Garamond', Georgia, 'Songti SC', serif;
+  color: #3d2b1f;
 }
+.container { padding: 32rpx; }
 
-.container {
-  padding: 32rpx;
-}
+/* 昵称输入 */
+.nickname-area { display: flex; align-items: center; background: transparent; border-radius: 0; padding: 20rpx 24rpx; margin-bottom: 32rpx; border: 2rpx solid #3d2b1f; outline: 1px solid #c9a74e; outline-offset: -6rpx; }
+.nickname-label { font-size: 28rpx; color: #8b1a1a; margin-right: 20rpx; font-weight: 600; letter-spacing: 0.1em; }
+.nickname-input { flex: 1; font-size: 30rpx; color: #3d2b1f; font-family: inherit; }
 
-.nickname-area {
+/* 快捷按钮 */
+.quick-area { display: flex; flex-wrap: wrap; gap: 16rpx; margin-bottom: 32rpx; }
+.quick-btn { background: transparent; color: #3d2b1f; font-size: 26rpx; padding: 12rpx 24rpx; border-radius: 0; border: 1px solid #3d2b1f; letter-spacing: 0.05em; }
+.quick-btn:active { background: #c9a74e; color: #f0e6d0; }
+
+/* 类型选择 */
+.type-select { display: flex; flex-direction: row; justify-content: space-between; margin-bottom: 32rpx; width: 100%; }
+.type-item { flex: 1; margin-right: 20rpx; background: transparent; border-radius: 0; padding: 24rpx 0; display: flex; flex-direction: column; align-items: center; border: 2rpx solid transparent; }
+.type-item:last-child { margin-right: 0; }
+.type-item.active { background: rgba(201, 167, 78, 0.18); border: 2rpx solid #8b1a1a; outline: 1px solid #c9a74e; outline-offset: -6rpx; }
+.type-icon { font-size: 44rpx; margin-bottom: 12rpx; }
+.type-label { font-size: 26rpx; color: #3d2b1f; letter-spacing: 0.1em; }
+.type-item.active .type-label { color: #8b1a1a; font-weight: 600; }
+
+/* 文本域 */
+.input-area { background: transparent; border-radius: 0; padding: 32rpx; margin-bottom: 40rpx; border: 2rpx solid #3d2b1f; box-shadow: inset 0 0 20rpx rgba(61,43,31,0.05); }
+.textarea { width: 100%; height: 200rpx; font-size: 30rpx; color: #3d2b1f; line-height: 1.8; font-family: inherit; }
+
+/* 位置 */
+.location-area { display: flex; align-items: center; background: transparent; padding: 16rpx 24rpx; border-radius: 0; margin-top: 20rpx; border: 1px dashed #8b1a1a; }
+.location-icon { font-size: 28rpx; margin-right: 12rpx; }
+.location-text { font-size: 26rpx; color: #8b1a1a; flex: 1; letter-spacing: 0.05em; }
+.has-location { color: #8b1a1a; font-weight: 600; }
+.location-close { font-size: 32rpx; color: #8b1a1a; padding: 0 10rpx; }
+
+/* 图片上传 */
+.image-upload-area { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 24rpx; }
+.image-item { width: 160rpx; height: 160rpx; border-radius: 0; position: relative; border: 2rpx solid #3d2b1f; padding: 4rpx; background: #f0e6d0; }
+.image-item image { width: 100%; height: 100%; border-radius: 0; }
+.delete-btn { position: absolute; top: -10rpx; right: -10rpx; width: 40rpx; height: 40rpx; background: #8b1a1a; color: #f0e6d0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28rpx; border: 2rpx solid #f0e6d0; }
+.upload-btn { width: 160rpx; height: 160rpx; background: transparent; border: 2rpx dashed #3d2b1f; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.plus-icon { font-size: 48rpx; color: #3d2b1f; line-height: 1; margin-bottom: 8rpx; }
+.upload-text { font-size: 22rpx; color: #3d2b1f; letter-spacing: 0.1em; }
+
+/* 发布按钮 */
+.btn-publish { background: #f0e6d0; color: #8b1a1a; border-radius: 0; height: 88rpx; line-height: 84rpx; font-size: 32rpx; font-weight: 600; border: 3rpx solid #8b1a1a; outline: 1px solid #c9a74e; outline-offset: -6rpx; width: 100%; letter-spacing: 0.16em; }
+.btn-publish::after { border: none; }
+.btn-publish:active { background: rgba(139, 26, 26, 0.1); }
+/* 追加在最末尾 */
+.at-family-area {
   display: flex;
   align-items: center;
-  background: #FFFFFF;
-  border-radius: 24rpx;
-  padding: 20rpx 24rpx;
-  margin-bottom: 32rpx;
-}
-
-.nickname-label {
-  font-size: 28rpx;
-  color: #666666;
-  margin-right: 20rpx;
-  font-weight: 600;
-}
-
-.nickname-input {
-  flex: 1;
-  font-size: 28rpx;
-  color: #1A1A1A;
-}
-
-.quick-area {
-  display: flex;
   flex-wrap: wrap;
-  gap: 16rpx;
-  margin-bottom: 32rpx;
+  gap: 12rpx;
+  margin-bottom: 20rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1px dashed #c9a74e;
 }
 
-.quick-btn {
-  background: #FFFFFF;
-  color: #333333;
+.at-label {
   font-size: 26rpx;
-  padding: 12rpx 24rpx;
-  border-radius: 40rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.03);
-  border: 1rpx solid #EEEEEE;
-}
-
-.quick-btn:active {
-  background: #E8F8EF;
-  color: #07C160;
-  border-color: #07C160;
-}
-
-.type-select {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  margin-bottom: 32rpx;
-  width: 100%;
-}
-
-.type-item {
-  flex: 1;
-  margin-right: 20rpx;
-  background: #FFFFFF;
-  border-radius: 24rpx;
-  padding: 28rpx 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border: 2rpx solid transparent;
-}
-
-.type-item:last-child {
-  margin-right: 0;
-}
-
-.type-item.active {
-  background: #E8F8EF;
-  border-color: #07C160;
-}
-
-.type-icon {
-  font-size: 44rpx;
-  margin-bottom: 10rpx;
-}
-
-.type-label {
-  font-size: 26rpx;
-  color: #666666;
-}
-
-.type-item.active .type-label {
-  color: #07C160;
+  color: #8b1a1a;
   font-weight: 600;
 }
 
-.input-area {
-  background: #FFFFFF;
-  border-radius: 24rpx;
-  padding: 24rpx;
-  margin-bottom: 40rpx;
-  width: 100%;
-  box-sizing: border-box;
+.at-btn {
+  font-size: 24rpx;
+  color: #3d2b1f;
+  padding: 6rpx 16rpx;
+  border: 1px solid #3d2b1f;
+  background: rgba(201,167,78,0.1);
 }
 
-.textarea {
-  width: 100%;
-  height: 160rpx;
-  font-size: 28rpx;
-  line-height: 1.6;
-}
-
-/* 👇 新增：定位按钮的样式 */
-.location-area {
-  display: flex;
-  align-items: center;
-  background: #F7F7F8;
-  padding: 16rpx 24rpx;
-  border-radius: 12rpx;
-  margin-top: 20rpx;
-}
-
-.location-icon {
-  font-size: 28rpx;
-  margin-right: 12rpx;
-}
-
-.location-text {
-  font-size: 26rpx;
-  color: #999;
-  flex: 1;
-}
-
-.has-location {
-  color: #07C160;
-  font-weight: 600;
-}
-
-.location-close {
-  font-size: 32rpx;
-  color: #999;
-  padding: 0 10rpx;
-}
-
-.image-upload-area {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-  margin-top: 20rpx;
-}
-
-.image-item {
-  width: 160rpx;
-  height: 160rpx;
-  border-radius: 12rpx;
-  position: relative;
-}
-
-.image-item image {
-  width: 100%;
-  height: 100%;
-  border-radius: 12rpx;
-}
-
-.delete-btn {
-  position: absolute;
-  top: -10rpx;
-  right: -10rpx;
-  width: 40rpx;
-  height: 40rpx;
-  background: rgba(0, 0, 0, 0.6);
-  color: #FFFFFF;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-}
-
-.upload-btn {
-  width: 160rpx;
-  height: 160rpx;
-  background: #F7F7F8;
-  border: 2rpx dashed #CCCCCC;
-  border-radius: 12rpx;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.plus-icon {
-  font-size: 48rpx;
-  color: #999999;
-  line-height: 1;
-  margin-bottom: 8rpx;
-}
-
-.upload-text {
-  font-size: 22rpx;
-  color: #999999;
-}
-
-.btn-publish {
-  background: #07C160;
-  color: #FFFFFF;
-  border-radius: 44rpx;
-  height: 88rpx;
-  line-height: 88rpx;
-  font-size: 32rpx;
-  font-weight: 600;
-  border: none;
-  width: 100%;
-}
-
-.btn-publish::after {
-  border: none;
+.at-btn:active {
+  background: #8b1a1a;
+  color: #f0e6d0;
 }

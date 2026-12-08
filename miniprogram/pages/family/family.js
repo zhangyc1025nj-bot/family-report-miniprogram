@@ -2,77 +2,185 @@ const db = wx.cloud.database()
 
 Page({
   data: {
-    members: []
+    members: [],
+    myOpenid: '',
+    myFamilyId: '', // 当前家庭ID
+    inviteCode: '', // 生成或输入的邀请码
+    showJoinPopup: false, // 控制输入邀请码弹窗
+    inputCode: ''
   },
 
   onShow: function () {
-    this.loadMembers()
+    this.getOpenidAndLoad()
   },
 
-  loadMembers: function () {
+  getOpenidAndLoad: function () {
     wx.showLoading({ title: '加载中...' })
-    
-    db.collection('reports').get().then(res => {
-      wx.hideLoading()
-      const reports = res.data
-      const memberMap = {}
-
-      reports.forEach(item => {
-        const name = item.nickName
-        if (name) {
-          if (memberMap[name]) {
-            memberMap[name] += 1
-          } else {
-            memberMap[name] = 1
-          }
-        }
-      })
-
-      const membersArray = Object.keys(memberMap).map(name => {
-        return { name: name, count: memberMap[name] }
-      }).sort((a, b) => b.count - a.count)
-
-      this.setData({ members: membersArray })
+    wx.cloud.callFunction({
+      name: 'getUserOpenId'
+    }).then(res => {
+      const openid = res.result.openid
+      this.setData({ myOpenid: openid })
+      this.loadMyFamily(openid)
     }).catch(err => {
       wx.hideLoading()
       console.error(err)
     })
   },
 
-  // 催报备事件
+  // 查看自己是否已经在一个家庭里
+  loadMyFamily: function(openid) {
+    // 去 family_members 表里找自己
+    db.collection('family_members').where({ openid: openid }).get().then(res => {
+      if (res.data.length > 0) {
+        // 已经加入了某个家庭
+        const familyId = res.data[0].familyId
+        this.setData({ myFamilyId: familyId })
+        this.loadMembers(familyId)
+      } else {
+        // 还没加入任何家庭
+        wx.hideLoading()
+      }
+    })
+  },
+
+  loadMembers: function (familyId) {
+    // 只读取同一个家庭ID下的成员
+    db.collection('family_members').where({ familyId: familyId }).get().then(res => {
+      wx.hideLoading()
+      this.setData({ members: res.data })
+    }).catch(err => {
+      wx.hideLoading()
+      console.error(err)
+    })
+  },
+
+  // 👇 新增：作为管理员，创建新家庭并生成邀请码
+  createFamily: function () {
+    const myName = wx.getStorageSync('myNickName')
+    if (!myName) {
+      wx.showToast({ title: '请先在“我的”设置称呼', icon: 'none' })
+      return
+    }
+
+    wx.showLoading({ title: '创建家庭中...' })
+    
+    // 生成一个随机的 6 位邀请码
+    const newInviteCode = Math.floor(100000 + Math.random() * 900000).toString()
+    // 用时间戳作为唯一的家庭ID
+    const newFamilyId = 'fam_' + Date.now()
+
+    // 1. 存入 families 表
+    db.collection('families').add({
+      data: {
+        familyId: newFamilyId,
+        inviteCode: newInviteCode,
+        creator: this.data.myOpenid,
+        createTime: db.serverDate()
+      }
+    }).then(() => {
+      // 2. 把自己作为第一个成员存入 family_members
+      return db.collection('family_members').add({
+        data: {
+          familyId: newFamilyId,
+          openid: this.data.myOpenid,
+          name: myName,
+          joinTime: db.serverDate()
+        }
+      })
+    }).then(() => {
+      wx.hideLoading()
+      this.setData({ 
+        myFamilyId: newFamilyId,
+        inviteCode: newInviteCode 
+      })
+      this.loadMembers(newFamilyId)
+      wx.showModal({
+        title: '家庭创建成功',
+        content: '把邀请码发给家人，他们输入后即可加入。',
+        showCancel: false
+      })
+    }).catch(err => {
+      wx.hideLoading()
+      wx.showModal({ title: '创建失败', content: JSON.stringify(err), showCancel: false })
+    })
+  },
+
+  // 👇 新增：作为家人，输入邀请码加入
+  joinFamilyWithCode: function () {
+    const code = this.data.inputCode.trim()
+    const myName = wx.getStorageSync('myNickName') || '未命名家人'
+    
+    if (code.length !== 6) {
+      wx.showToast({ title: '请输入6位邀请码', icon: 'none' })
+      return
+    }
+
+    wx.showLoading({ title: '验证中...' })
+    
+    // 去 families 表里查这个邀请码存不存在
+    db.collection('families').where({ inviteCode: code }).get().then(res => {
+      if (res.data.length === 0) {
+        wx.hideLoading()
+        wx.showToast({ title: '邀请码错误', icon: 'none' })
+        return
+      }
+      
+      const targetFamilyId = res.data[0].familyId
+      
+      // 把自己存进 family_members
+      return db.collection('family_members').add({
+        data: {
+          familyId: targetFamilyId,
+          openid: this.data.myOpenid,
+          name: myName,
+          joinTime: db.serverDate()
+        }
+      }).then(() => {
+        wx.hideLoading()
+        this.setData({ 
+          showJoinPopup: false, 
+          inputCode: '', 
+          myFamilyId: targetFamilyId 
+        })
+        this.loadMembers(targetFamilyId)
+        wx.showToast({ title: '加入成功', icon: 'success' })
+      })
+    }).catch(err => {
+      wx.hideLoading()
+      wx.showModal({ title: '加入失败', content: JSON.stringify(err), showCancel: false })
+    })
+  },
+
+  // 打开弹窗
+  openJoinPopup: function () {
+    this.setData({ showJoinPopup: true })
+  },
+
+  // 关闭弹窗
+  closeJoinPopup: function () {
+    this.setData({ showJoinPopup: false, inputCode: '' })
+  },
+
+  // 绑定输入
+  onCodeInput: function(e) {
+    this.setData({ inputCode: e.detail.value })
+  },
+
+  // 催报备逻辑保持不变
   urgeMember: function (e) {
     const targetName = e.currentTarget.dataset.name
-    
     wx.showModal({
       title: '催一催',
       content: `确定要提醒 ${targetName} 报备吗？`,
       success: (res) => {
         if (res.confirm) {
-          wx.showLoading({ title: '发送中...' })
           wx.cloud.callFunction({
             name: 'urgeReport',
             data: { targetName: targetName }
-          }).then(res => {
-            wx.hideLoading()
-            if (res.result.success) {
-              wx.showToast({ title: '提醒已发送', icon: 'success' })
-            } else {
-              wx.showToast({ title: '发送失败', icon: 'none' })
-            }
-          }).catch(err => {
-            wx.hideLoading()
-            wx.showToast({ title: '云端错误', icon: 'none' })
           })
         }
       }
-    })
-  },
-
-  // 👇 新增：跳转到个人主页
-  goToMember: function(e) {
-    const name = e.currentTarget.dataset.name
-    wx.navigateTo({
-      url: `/pages/member/member?name=${name}`
     })
   }
 })

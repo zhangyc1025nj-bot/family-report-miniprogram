@@ -7,7 +7,6 @@
     </view>
   </view>
 
-  <!-- 👇 新增：我的报备入口 -->
   <view class="my-report-entry" bindtap="goToMyReports">
     <text class="entry-text">📝 我的报备记录</text>
     <text class="entry-arrow">></text>
@@ -38,9 +37,15 @@
       </picker>
     </view>
 
-    <view class="setting-item no-border">
+    <view class="setting-item">
       <text class="label">每日报备提醒</text>
       <button class="sub-btn" bindtap="subscribeMsg">开启提醒</button>
+    </view>
+
+    <!-- 👇 这里加了 bindtap 跳转事件 -->
+    <view class="setting-item no-border" bindtap="goToGuide">
+      <text class="label">关于与使用指南</text>
+      <text class="value">v1.0 家庭专属版 ></text>
     </view>
   </view>
 

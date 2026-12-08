@@ -1,28 +1,52 @@
 <view class="family-container">
   <view class="header">
-    <text class="title">我的家人</text>
-    <text class="subtitle">点击卡片可以查看 TA 的主页</text>
+    <text class="title">家庭通讯录</text>
+    <text class="subtitle">加入同一个家庭，才能互相提醒</text>
   </view>
 
-  <view class="member-list" wx:if="{{members.length > 0}}">
-    <!-- 👇 这里加了跳转事件和名字参数 -->
-    <view class="member-card" wx:for="{{members}}" wx:key="name" bindtap="goToMember" data-name="{{item.name}}">
-      
-      <view class="avatar">{{item.name[0]}}</view>
-      <view class="info">
-        <text class="name">{{item.name}}</text>
-        <text class="count">共报备 {{item.count}} 次</text>
-      </view>
-      
-      <!-- 催报备按钮，用 catchtap 阻止冒泡，防止点击它的时候也跳转页面 -->
-      <view class="urge-btn" catchtap="urgeMember" data-name="{{item.name}}">
-        <text>⏰ 催一催</text>
-      </view>
-
+  <!-- 状态 1：还没加入任何家庭 -->
+  <view class="not-joined" wx:if="{{!myFamilyId && myOpenid}}">
+    <text class="empty-text">你还没有加入家庭</text>
+    <view class="action-btns">
+      <button class="main-btn" bindtap="createFamily">创建新家庭</button>
+      <button class="sub-btn" bindtap="openJoinPopup">输入邀请码加入</button>
     </view>
   </view>
 
-  <view class="empty" wx:else>
-    <text>还没有家人发过报备哦~</text>
+  <!-- 状态 2：已经是家庭成员 -->
+  <block wx:if="{{myFamilyId}}">
+    <!-- 显示邀请码 -->
+    <view class="invite-banner">
+      <view class="invite-left">
+        <text class="invite-label">家庭专属邀请码</text>
+        <text class="invite-code">{{inviteCode || '查看中...'}}</text>
+      </view>
+      <text class="invite-tip">发给家人即可加入</text>
+    </view>
+
+    <view class="member-list">
+      <view class="member-card" wx:for="{{members}}" wx:key="openid">
+        <view class="avatar">{{item.name[0]}}</view>
+        <view class="info">
+          <text class="name">{{item.name}}</text>
+          <text class="count">已绑定</text>
+        </view>
+        <view class="urge-btn" catchtap="urgeMember" data-name="{{item.name}}">
+          <text>⏰ 催一催</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 弹窗：输入邀请码 -->
+  <view class="popup-mask" wx:if="{{showJoinPopup}}">
+    <view class="popup-box">
+      <text class="popup-title">输入家庭邀请码</text>
+      <input class="popup-input" placeholder="请输入6位数字" maxlength="6" type="number" bindinput="onCodeInput" value="{{inputCode}}" />
+      <view class="popup-btns">
+        <button class="popup-btn cancel" bindtap="closeJoinPopup">取消</button>
+        <button class="popup-btn confirm" bindtap="joinFamilyWithCode">确定</button>
+      </view>
+    </view>
   </view>
 </view>

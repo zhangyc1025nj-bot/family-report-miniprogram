@@ -63,7 +63,6 @@ Page({
     })
   },
 
-  // 👇 新增：跳转到我的个人主页
   goToMyReports: function () {
     const name = this.data.nickName
     if (!name) {
@@ -72,6 +71,13 @@ Page({
     }
     wx.navigateTo({
       url: `/pages/member/member?name=${name}`
+    })
+  },
+
+  // 👇 新增：跳转到指南页面
+  goToGuide: function () {
+    wx.navigateTo({
+      url: '/pages/guide/guide'
     })
   }
 })

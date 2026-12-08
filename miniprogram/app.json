@@ -7,7 +7,8 @@
     "pages/calendar/calendar",
     "pages/family/family",
     "pages/member/member",
-    "pages/message/message"
+    "pages/message/message",
+    "pages/guide/guide"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F7F7F8",

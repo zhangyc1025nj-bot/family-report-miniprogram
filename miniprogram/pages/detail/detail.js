@@ -6,6 +6,7 @@ Page({
     report: {},
     comments: [],
     commentContent: '',
+    commentImageTemp: '', // 留言临时图片路径
     nickName: '家人'
   },
 
@@ -28,7 +29,6 @@ Page({
 
   loadReport: function (id) {
     const likedIds = wx.getStorageSync('likedReports') || []
-    
     db.collection('reports').doc(id).get().then(res => {
       const typeMap = { status: '状态', trip: '行程', mood: '心情' }
       this.setData({
@@ -59,21 +59,53 @@ Page({
     this.setData({ commentContent: e.detail.value })
   },
 
+  // 👇 新增：选择留言图片
+  chooseCommentImage: function () {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: (res) => {
+        this.setData({ commentImageTemp: res.tempFiles[0].tempFilePath })
+      }
+    })
+  },
+
+  // 👇 修改：发送留言（包含图片上传）
   submitComment: function () {
-    const { commentContent, nickName, reportId } = this.data
-    if (!commentContent.trim()) return
+    const { commentContent, nickName, reportId, commentImageTemp } = this.data
+    if (!commentContent.trim() && !commentImageTemp) {
+      wx.showToast({ title: '写点什么或选张图吧', icon: 'none' })
+      return
+    }
 
     wx.showLoading({ title: '发送中...' })
-    db.collection('comments').add({
-      data: {
-        reportId: reportId,
-        content: commentContent.trim(),
-        nickName: nickName,
-        createTime: db.serverDate()
-      }
+
+    // 先判断有没有选图片
+    let uploadTask = Promise.resolve({ fileID: '' })
+    if (commentImageTemp) {
+      const cloudPath = `comment_images/${Date.now()}-${Math.floor(Math.random()*1000)}.png`
+      uploadTask = wx.cloud.uploadFile({
+        cloudPath: cloudPath,
+        filePath: commentImageTemp
+      })
+    }
+
+    uploadTask.then(res => {
+      const imageID = res.fileID || ''
+      
+      return db.collection('comments').add({
+        data: {
+          reportId: reportId,
+          content: commentContent.trim(),
+          image: imageID, // 存入图片链接
+          nickName: nickName,
+          createTime: db.serverDate()
+        }
+      })
     }).then(() => {
       wx.hideLoading()
-      this.setData({ commentContent: '' })
+      this.setData({ commentContent: '', commentImageTemp: '' })
       this.loadComments(reportId)
     }).catch(err => {
       wx.hideLoading()
@@ -83,7 +115,6 @@ Page({
 
   deleteComment: function (e) {
     const commentId = e.currentTarget.dataset.id
-    
     wx.showModal({
       title: '删除留言',
       content: '确定要删除这条留言吗？',
@@ -101,6 +132,14 @@ Page({
           })
         }
       }
+    })
+  },
+
+  // 👇 新增：点击查看留言大图
+  previewCommentImage: function (e) {
+    const url = e.currentTarget.dataset.url
+    wx.previewImage({
+      urls: [url]
     })
   },
 
@@ -127,10 +166,8 @@ Page({
     }).catch(err => { console.error(err) })
   },
 
-  // 👇 核心修复：不用 navigateTo，改用本地缓存传参并 switchTab
   goToEdit: function () {
     const { report } = this.data
-    // 1. 把要修改的内容存到本地临时缓存
     wx.setStorageSync('edit_report_temp', {
       id: this.data.reportId,
       content: report.content,
@@ -140,10 +177,7 @@ Page({
       longitude: report.longitude,
       images: report.images
     })
-    // 2. 跳转到底部 TabBar 的发布页
-    wx.switchTab({
-      url: '/pages/publish/publish'
-    })
+    wx.switchTab({ url: '/pages/publish/publish' })
   },
 
   openLocation: function () {

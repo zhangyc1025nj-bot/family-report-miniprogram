@@ -11,7 +11,6 @@
     
     <view class="content">{{report.content}}</view>
     
-    <!-- 👇 新增：详情页支持点击定位 -->
     <view class="card-location" wx:if="{{report.location}}" bindtap="openLocation">
       <text class="loc-icon">📍</text>
       <text class="loc-text">{{report.location}}</text>
@@ -48,14 +47,21 @@
             </view>
           </view>
           <view class="comment-content">{{item.content}}</view>
+          
+          <!-- 👇 新增：留言里的图片展示 -->
+          <image wx:if="{{item.image}}" src="{{item.image}}" mode="widthFix" class="comment-image" bindtap="previewCommentImage" data-url="{{item.image}}"></image>
         </view>
       </view>
     </view>
     <view class="no-comments" wx:else>还没有留言，快说点什么吧~</view>
   </view>
 
+  <!-- 👇 修改：底部输入框区域 -->
   <view class="input-bar">
-    <input class="comment-input" placeholder="写留言..." value="{{commentContent}}" bindinput="onCommentInput" />
+    <view class="add-img-btn" bindtap="chooseCommentImage">+</view>
+    <!-- 如果选好了图片，在输入框上显示个缩略图 -->
+    <image wx:if="{{commentImageTemp}}" src="{{commentImageTemp}}" mode="aspectFill" class="temp-image"></image>
+    <input class="comment-input" placeholder="写留言..." value="{{commentContent}}" bindinput="onCommentInput" confirm-type="send" bindconfirm="submitComment" />
     <button class="send-btn" bindtap="submitComment">发送</button>
   </view>
 </view>

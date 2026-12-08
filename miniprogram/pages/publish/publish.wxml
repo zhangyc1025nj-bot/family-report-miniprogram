@@ -20,6 +20,14 @@
   </view>
 
   <view class="input-area">
+    <!-- 👇 新增：@家人快捷区 -->
+    <view class="at-family-area">
+      <text class="at-label">@家人：</text>
+      <view class="at-btn" bindtap="insertAt" data-name="老妈">老妈</view>
+      <view class="at-btn" bindtap="insertAt" data-name="老爸">老爸</view>
+      <view class="at-btn" bindtap="insertAt" data-name="所有人">所有人</view>
+    </view>
+
     <textarea class="textarea" placeholder="想对家人说什么..." maxlength="200" value="{{content}}" bindinput="onInput" />
     
     <view class="location-area" bindtap="chooseLocation">
@@ -30,7 +38,7 @@
 
     <view class="image-upload-area">
       <view class="image-item" wx:for="{{images}}" wx:key="*this">
-        <image src="{{item}}" mode="aspectFill"></image>
+        <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-urls="{{images}}" data-current="{{item}}"></image>
         <view class="delete-btn" bindtap="deleteImage" data-index="{{index}}">×</view>
       </view>
       <view class="upload-btn" bindtap="chooseImage" wx:if="{{images.length < 3}}">
@@ -40,6 +48,5 @@
     </view>
   </view>
 
-  <!-- 👇 这里最关键：动态显示文字 -->
   <button class="btn-publish" bindtap="submit">{{editId ? '保存修改' : '发布报备'}}</button>
 </view>
