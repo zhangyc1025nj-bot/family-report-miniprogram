@@ -1,0 +1,85 @@
+<view class="events-container">
+  <view class="tabs">
+    <view class="tab-item {{currentTab === 'event' ? 'active' : ''}}" bindtap="switchTab" data-tab="event">重要事件</view>
+    <view class="tab-item {{currentTab === 'shipping' ? 'active' : ''}}" bindtap="switchTab" data-tab="shipping">海运提单清单</view>
+  </view>
+
+  <view class="tab-content" wx:if="{{currentTab === 'event'}}">
+    <view class="list-card" wx:for="{{events}}" wx:key="_id">
+      <view class="event-info">
+        <text class="title">{{item.title}}</text>
+        <text class="date">{{item.date}}</text>
+      </view>
+      <view class="countdown">
+        <text class="num">{{item.daysLeft}}</text>天
+      </view>
+    </view>
+
+    <view class="add-box">
+      <input class="add-input" placeholder="例如：飞墨尔本" bindinput="onEventTitle" value="{{newEventTitle}}" />
+      <picker mode="date" bindchange="onEventDate">
+        <view class="date-picker">{{newEventDate || '选择日期'}}</view>
+      </picker>
+      <button class="add-btn" bindtap="saveEvent">添加事件</button>
+    </view>
+  </view>
+
+  <view class="tab-content" wx:if="{{currentTab === 'shipping'}}">
+    <scroll-view class="table-scroll" scroll-x="true">
+      <view class="manifest-table">
+        <view class="table-header">
+          <view class="th col-check">打包</view>
+          <view class="th col-category">类别</view>
+          <view class="th col-name">物品名称</view>
+          <view class="th col-count">件数</view>
+          <view class="th col-date">预计送达</view>
+          <view class="th col-address">送货地址</view>
+          <view class="th col-editor">编辑人</view>
+          <view class="th col-action">操作</view>
+        </view>
+
+        <view class="table-row {{item.done ? 'row-done' : ''}}" wx:for="{{shippingList}}" wx:key="_id">
+          <view class="td col-check" bindtap="toggleShip" data-id="{{item._id}}" data-done="{{item.done}}">
+            <view class="check-box"><text wx:if="{{item.done}}">✔</text></view>
+          </view>
+
+          <view class="td col-category" bindtap="editCell" data-id="{{item._id}}" data-field="category" data-val="{{item.category}}">
+            <text>{{item.category || '点击填写'}}</text>
+          </view>
+
+          <view class="td col-name" bindtap="editCell" data-id="{{item._id}}" data-field="name" data-val="{{item.name}}">
+            <text>{{item.name || '点击填写'}}</text>
+          </view>
+
+          <view class="td col-count" bindtap="editCell" data-id="{{item._id}}" data-field="count" data-val="{{item.count}}">
+            <text>{{item.count || '1'}}</text>
+          </view>
+
+          <view class="td col-date">
+            <picker mode="date" value="{{item.date}}" bindchange="editDate" data-id="{{item._id}}">
+              <view class="date-cell">{{item.date || '选日期'}}</view>
+            </picker>
+          </view>
+
+          <view class="td col-address" bindtap="editCell" data-id="{{item._id}}" data-field="address" data-val="{{item.address}}">
+            <text>{{item.address || '点击填写'}}</text>
+          </view>
+
+          <view class="td col-editor">
+            <text class="editor-text">{{item.nickName}}</text>
+          </view>
+
+          <view class="td col-action" bindtap="deleteShipping" data-id="{{item._id}}">
+            <text class="del-btn">删除</text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="empty-tip" wx:if="{{shippingList.length === 0}}">清单空空如也，点下方按钮添加~</view>
+
+    <view class="add-shipping-wrapper">
+      <button class="add-shipping-btn" bindtap="addShippingRow">➕ 新增物品提单</button>
+    </view>
+  </view>
+</view>

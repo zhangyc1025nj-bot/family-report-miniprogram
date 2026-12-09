@@ -8,7 +8,8 @@
     "pages/family/family",
     "pages/member/member",
     "pages/message/message",
-    "pages/guide/guide"
+    "pages/guide/guide",
+    "pages/events/events"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F7F7F8",

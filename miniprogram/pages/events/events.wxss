@@ -1,0 +1,269 @@
+page {
+  background: #f0e6d0;
+  font-family: 'Cinzel', 'EB Garamond', Georgia, 'Songti SC', serif;
+  color: #3d2b1f;
+}
+
+.events-container {
+  padding: 32rpx;
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 2rpx solid #3d2b1f;
+  margin-bottom: 32rpx;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 20rpx 0;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #a89279;
+}
+
+.tab-item.active {
+  color: #8b1a1a;
+  border-bottom: 6rpx solid #8b1a1a;
+}
+
+.list-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx;
+  border: 2rpx solid #3d2b1f;
+  outline: 1px solid #c9a74e;
+  outline-offset: -6rpx;
+  margin-bottom: 24rpx;
+}
+
+.event-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #8b1a1a;
+}
+
+.date {
+  font-size: 24rpx;
+  color: #3d2b1f;
+  font-family: Georgia, serif;
+}
+
+.countdown {
+  font-size: 26rpx;
+  color: #8b1a1a;
+  font-weight: 600;
+}
+
+.countdown .num {
+  font-size: 48rpx;
+  font-weight: 700;
+  font-family: Georgia, serif;
+}
+
+.add-box {
+  background: rgba(201, 167, 78, 0.1);
+  padding: 24rpx;
+  border: 1px dashed #c9a74e;
+  margin-top: 40rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.add-input {
+  border: 1px solid #3d2b1f;
+  background: #f0e6d0;
+  height: 80rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+}
+
+.date-picker {
+  border: 1px solid #3d2b1f;
+  background: #f0e6d0;
+  height: 80rpx;
+  line-height: 80rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+  text-align: center;
+  color: #8b1a1a;
+}
+
+.add-btn {
+  background: #8b1a1a;
+  color: #f0e6d0;
+  border-radius: 0;
+  height: 80rpx;
+  line-height: 80rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  border: none;
+}
+
+.table-scroll {
+  width: 100%;
+  margin-top: 10rpx;
+  border: 2rpx solid #3d2b1f;
+  outline: 1px solid #c9a74e;
+  outline-offset: -8rpx;
+  background: #f0e6d0;
+}
+
+.manifest-table {
+  display: flex;
+  flex-direction: column;
+  width: 1200rpx;
+}
+
+.table-header,
+.table-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1rpx solid #c9a74e;
+}
+
+.table-header {
+  background: rgba(201, 167, 78, 0.15);
+  border-bottom: 2rpx solid #3d2b1f;
+}
+
+.table-row:last-child {
+  border-bottom: none;
+}
+
+.th,
+.td {
+  padding: 20rpx 10rpx;
+  font-size: 26rpx;
+  text-align: center;
+  box-sizing: border-box;
+  border-right: 1px solid rgba(201, 167, 78, 0.5);
+}
+
+.th:last-child,
+.td:last-child {
+  border-right: none;
+}
+
+.th {
+  font-weight: 600;
+  color: #8b1a1a;
+}
+
+.td {
+  color: #3d2b1f;
+}
+
+.col-check {
+  width: 100rpx;
+}
+
+.col-category {
+  width: 140rpx;
+}
+
+.col-name {
+  width: 220rpx;
+}
+
+.col-count {
+  width: 100rpx;
+}
+
+.col-date {
+  width: 180rpx;
+}
+
+.col-address {
+  width: 280rpx;
+  text-align: left;
+  padding-left: 20rpx;
+}
+
+.col-editor {
+  width: 120rpx;
+}
+
+.col-action {
+  width: 100rpx;
+}
+
+.check-box {
+  width: 40rpx;
+  height: 40rpx;
+  border: 2rpx solid #8b1a1a;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8b1a1a;
+  font-weight: bold;
+}
+
+.row-done .td text {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.row-done .check-box {
+  background: rgba(139, 26, 26, 0.1);
+}
+
+.date-cell {
+  font-size: 24rpx;
+  color: #8b1a1a;
+  font-family: Georgia, serif;
+}
+
+.editor-text {
+  font-size: 24rpx;
+  color: #a89279;
+  font-weight: 600;
+}
+
+.del-btn {
+  font-size: 24rpx;
+  color: #8b1a1a;
+  text-decoration: underline;
+}
+
+.del-btn:active {
+  opacity: 0.6;
+}
+
+.add-shipping-wrapper {
+  margin-top: 40rpx;
+}
+
+.add-shipping-btn {
+  background: #8b1a1a;
+  color: #f0e6d0;
+  border-radius: 0;
+  height: 88rpx;
+  line-height: 88rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  border: none;
+  letter-spacing: 0.1em;
+}
+
+.add-shipping-btn::after {
+  border: none;
+}
+
+.empty-tip {
+  text-align: center;
+  color: #a89279;
+  font-size: 26rpx;
+  padding: 40rpx 0;
+  font-style: italic;
+}
