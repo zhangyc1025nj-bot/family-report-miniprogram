@@ -7,98 +7,140 @@ Page({
     days: [],
     selectedDay: null,
     selectedReports: [],
-    allReports: [] 
+    allReports: []
   },
 
   onLoad: function () {
     const now = new Date()
+
     this.setData({
       year: now.getFullYear(),
       month: now.getMonth() + 1
     })
+
     this.generateCalendar()
   },
 
+  // 每次打开日历页，都从和首页相同的 reports 集合刷新数据
   onShow: function () {
-    this.loadMonthData()
+    this.loadReports()
   },
 
-  // 1. 去数据库拉取本月的所有报备
-  loadMonthData: function () {
-    const { year, month } = this.data
-    const start = new Date(year, month - 1, 1).getTime()
-    const end = new Date(year, month, 0, 23, 59, 59).getTime()
-
+  loadReports: function () {
     wx.showLoading({ title: '加载中...' })
+
     db.collection('reports')
-      .where({
-        createTime: db.command.gte(new Date(start)).and(db.command.lte(new Date(end)))
-      })
+      .orderBy('createTime', 'desc')
       .get()
       .then(res => {
         wx.hideLoading()
-        this.setData({ allReports: res.data })
-        this.generateCalendar() 
+
+        const reports = res.data || []
+
+        this.setData({ allReports: reports }, () => {
+          this.generateCalendar()
+
+          if (this.data.selectedDay) {
+            this.updateSelectedReports(this.data.selectedDay)
+          }
+        })
       })
       .catch(err => {
         wx.hideLoading()
-        console.error(err)
+        console.error('加载日历报备失败：', err)
+        wx.showToast({ title: '日历加载失败', icon: 'none' })
       })
   },
 
-  // 2. 画日历格子
+  // 兼容云数据库 Date、时间戳等日期格式
+  toDate: function (value) {
+    if (!value) return null
+
+    let date
+
+    if (value instanceof Date) {
+      date = value
+    } else if (typeof value === 'number') {
+      date = new Date(value)
+    } else if (typeof value === 'object' && value.seconds) {
+      date = new Date(value.seconds * 1000)
+    } else {
+      date = new Date(value)
+    }
+
+    return isNaN(date.getTime()) ? null : date
+  },
+
   generateCalendar: function () {
     const { year, month, allReports } = this.data
     const daysInMonth = new Date(year, month, 0).getDate()
-    const firstDayIndex = new Date(year, month - 1, 1).getDay() 
+    const firstDayIndex = new Date(year, month - 1, 1).getDay()
+    const daysArray = []
 
-    let daysArray = []
-    
     for (let i = 0; i < firstDayIndex; i++) {
-      daysArray.push({ empty: true, index: 'empty-' + i })
+      daysArray.push({
+        empty: true,
+        index: 'empty-' + i
+      })
     }
 
-    for (let i = 1; i <= daysInMonth; i++) {
+    for (let day = 1; day <= daysInMonth; day++) {
       const hasReport = allReports.some(report => {
-        const reportDate = new Date(report.createTime)
-        return reportDate.getDate() === i
+        const reportDate = this.toDate(report.createTime)
+
+        return reportDate &&
+          reportDate.getFullYear() === year &&
+          reportDate.getMonth() + 1 === month &&
+          reportDate.getDate() === day
       })
 
       daysArray.push({
-        day: i,
+        day: day,
         empty: false,
         hasReport: hasReport,
-        index: 'day-' + i
+        index: 'day-' + day
       })
     }
 
     this.setData({ days: daysArray })
   },
 
-  // 3. 点击某一天的逻辑
   selectDay: function (e) {
-    const day = e.currentTarget.dataset.day
+    const day = Number(e.currentTarget.dataset.day)
+
     this.setData({ selectedDay: day })
+    this.updateSelectedReports(day)
+  },
 
-    const { allReports } = this.data
-    const typeMap = { status: '状态', trip: '行程', mood: '心情' }
+  updateSelectedReports: function (day) {
+    const { year, month, allReports } = this.data
+    const typeMap = {
+      status: '状态',
+      trip: '行程',
+      mood: '心情'
+    }
 
-    // 过滤出这一天的报备
-    const dayReports = allReports.filter(report => {
-      const reportDate = new Date(report.createTime)
-      return reportDate.getDate() === day
-    }).map(item => {
-      return {
+    const dayReports = allReports
+      .filter(report => {
+        const reportDate = this.toDate(report.createTime)
+
+        return reportDate &&
+          reportDate.getFullYear() === year &&
+          reportDate.getMonth() + 1 === month &&
+          reportDate.getDate() === Number(day)
+      })
+      .map(item => ({
         ...item,
         typeText: typeMap[item.type] || '报备'
-      }
-    })
+      }))
 
     this.setData({ selectedReports: dayReports })
   },
 
-  goToDetail: function(e) {
+  goToDetail: function (e) {
     const id = e.currentTarget.dataset.id
-    wx.navigateTo({ url: `/pages/detail/detail?id=${id}` })
+    wx.navigateTo({
+      url: `/pages/detail/detail?id=${id}`
+    })
   }
 })
