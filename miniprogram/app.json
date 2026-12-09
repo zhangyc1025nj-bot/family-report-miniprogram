@@ -9,7 +9,9 @@
     "pages/member/member",
     "pages/message/message",
     "pages/guide/guide",
-    "pages/events/events"
+    "pages/events/events",
+    "pages/post/post",
+    "pages/post-detail/post-detail"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F7F7F8",
@@ -43,6 +45,14 @@
       }
     ]
   },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "位置信息用于在报备中选择并显示地点"
+    }
+  },
+  "requiredPrivateInfos": [
+    "chooseLocation"
+  ],
   "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json"
 }

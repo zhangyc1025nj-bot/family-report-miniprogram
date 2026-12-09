@@ -1,0 +1,27 @@
+<view class="post-page">
+  <view class="page-heading">写一篇家庭帖子</view>
+  <view class="page-subtitle">把一件事完整地记录下来</view>
+
+  <view class="form-paper">
+    <input class="title-input" placeholder="给这件事起个标题" value="{{title}}" bindinput="onTitleInput" maxlength="40" />
+    <textarea class="content-input" placeholder="详细记录这件事……" value="{{content}}" bindinput="onContentInput" maxlength="2000" auto-height="true" />
+
+    <view class="location-row" bindtap="chooseLocation">
+      <text>📍 {{locationName || '添加位置'}}</text>
+      <text wx:if="{{locationName}}" class="clear-location" catchtap="clearLocation">移除</text>
+    </view>
+
+    <view class="media-heading">照片（最多9张）</view>
+    <view class="image-grid">
+      <view class="image-cell" wx:for="{{images}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-current="{{item}}" />
+        <text class="remove-image" catchtap="removeImage" data-index="{{index}}">×</text>
+      </view>
+      <view class="choose-image" wx:if="{{images.length < 9}}" bindtap="chooseImages">
+        <text class="image-plus">＋</text><text>添加照片</text>
+      </view>
+    </view>
+  </view>
+
+  <button class="publish-button" bindtap="submitPost" loading="{{submitting}}" disabled="{{submitting}}">发布帖子</button>
+</view>

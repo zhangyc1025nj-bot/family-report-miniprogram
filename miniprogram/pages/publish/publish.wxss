@@ -3,6 +3,9 @@ page {
   font-family: 'Cinzel', 'EB Garamond', Georgia, 'Songti SC', serif;
   color: #3d2b1f;
 }
+.publish-topbar { height: 72rpx; position: relative; display: flex; justify-content: center; align-items: center; margin-bottom: 20rpx; }
+.publish-page-title { color: #8b1a1a; font-size: 32rpx; font-weight: 600; }
+.create-post-entry { position: absolute; right: 0; top: 0; width: 68rpx; height: 64rpx; display: flex; justify-content: center; align-items: center; border: 2rpx solid #c9a74e; color: #8b1a1a; font-size: 48rpx; line-height: 1; background: #f0e6d0; }
 .container { padding: 32rpx; }
 
 /* 昵称输入 */

@@ -10,7 +10,8 @@ Page({
     myTime: '',
     timer: null,
     hasUnread: false,
-    weather: null
+    weather: null,
+    posts: []
   },
 
   onLoad: function () {
@@ -23,6 +24,7 @@ Page({
 
   onShow: function () {
     this.loadReports()
+    this.loadPosts()
     this.updateTime()
     this.checkUnread()
     this.getWeather() // 每次回到首页刷新天气，确保切换时区后能立马更新
@@ -63,11 +65,71 @@ Page({
 
   onPullDownRefresh: function () {
     this.loadReports(() => {
+      this.loadPosts()
       this.checkUnread()
       this.getWeather()
       wx.stopPullDownRefresh()
       wx.showToast({ title: '已刷新', icon: 'none' })
     })
+  },
+
+  loadPosts: function () {
+    const likedPostIds = wx.getStorageSync('likedPosts') || []
+    Promise.all([
+      db.collection('posts').orderBy('createTime', 'desc').limit(20).get(),
+      db.collection('comments').get()
+    ]).then(([postRes, commentRes]) => {
+        const posts = (postRes.data || []).map(post => Object.assign({}, post, {
+          timeText: this.formatTime(post.createTime),
+          isLiked: likedPostIds.includes(post._id),
+          commentCount: (commentRes.data || []).filter(comment => comment.postId === post._id).length
+        }))
+        this.setData({ posts })
+      })
+      .catch(err => {
+        console.error('加载帖子失败', err)
+      })
+  },
+
+  openPostLocation: function (e) {
+    const latitude = Number(e.currentTarget.dataset.lat)
+    const longitude = Number(e.currentTarget.dataset.lng)
+    const name = e.currentTarget.dataset.name || '帖子位置'
+    if (!latitude || !longitude) return
+    wx.openLocation({ latitude, longitude, name, scale: 16 })
+  },
+
+  previewPostImage: function (e) {
+    const current = e.currentTarget.dataset.current
+    const urls = e.currentTarget.dataset.urls
+    wx.previewImage({ current, urls })
+  },
+
+  goToPostDetail: function (e) {
+    wx.navigateTo({ url: `/pages/post-detail/post-detail?id=${e.currentTarget.dataset.id}` })
+  },
+
+  togglePostLike: function (e) {
+    const id = e.currentTarget.dataset.id
+    const wasLiked = !!e.currentTarget.dataset.liked
+    const posts = this.data.posts.slice()
+    const index = posts.findIndex(post => post._id === id)
+    if (index < 0) return
+
+    const likedPostIds = wx.getStorageSync('likedPosts') || []
+    const isLiked = !wasLiked
+    posts[index].isLiked = isLiked
+    posts[index].likes = isLiked ? (posts[index].likes || 0) + 1 : Math.max(0, (posts[index].likes || 0) - 1)
+    this.setData({ posts })
+
+    const nextLikedIds = isLiked
+      ? likedPostIds.concat(id)
+      : likedPostIds.filter(item => item !== id)
+    wx.setStorageSync('likedPosts', nextLikedIds)
+
+    db.collection('posts').doc(id).update({
+      data: { likes: db.command.inc(isLiked ? 1 : -1) }
+    }).catch(err => console.error('更新帖子点赞失败：', err))
   },
 
   checkUnread: function () {

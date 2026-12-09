@@ -1,0 +1,18 @@
+page { background:#f0e6d0; color:#3d2b1f; font-family:'Cinzel','EB Garamond',Georgia,'Songti SC',serif; }
+.post-page { padding:32rpx; }
+.page-heading { text-align:center; color:#8b1a1a; font-size:42rpx; font-weight:600; }
+.page-subtitle { text-align:center; color:#c9a74e; font-size:24rpx; margin:10rpx 0 28rpx; }
+.form-paper { position:relative; padding:28rpx; border:3rpx solid #3d2b1f; outline:1px solid #c9a74e; outline-offset:-10rpx; background:rgba(255,255,255,.08); }
+.title-input { height:82rpx; padding:0 14rpx; margin-bottom:18rpx; border-bottom:2rpx solid #c9a74e; color:#8b1a1a; font-size:32rpx; font-weight:600; }
+.content-input { width:100%; min-height:320rpx; padding:16rpx 12rpx; box-sizing:border-box; color:#3d2b1f; font-size:28rpx; line-height:1.8; border-bottom:1px dashed #c9a74e; }
+.location-row { display:flex; align-items:center; justify-content:space-between; padding:22rpx 8rpx; color:#8b1a1a; font-size:26rpx; border-bottom:1px dashed #c9a74e; }
+.clear-location { color:#9b886a; font-size:22rpx; padding:8rpx 12rpx; }
+.media-heading { color:#8b1a1a; font-size:26rpx; margin:24rpx 0 14rpx; }
+.image-grid { display:flex; flex-wrap:wrap; gap:14rpx; }
+.image-cell,.choose-image { position:relative; width:190rpx; height:190rpx; box-sizing:border-box; border:2rpx dashed #806c4e; }
+.image-cell image { width:100%; height:100%; }
+.remove-image { position:absolute; top:0; right:0; width:40rpx; height:40rpx; text-align:center; line-height:38rpx; color:#fff; background:#8b1a1a; font-size:32rpx; }
+.choose-image { display:flex; flex-direction:column; align-items:center; justify-content:center; color:#806c4e; font-size:22rpx; }
+.image-plus { font-size:48rpx; line-height:1; margin-bottom:8rpx; }
+.publish-button { margin:28rpx 0 0; height:90rpx; line-height:86rpx; border:3rpx double #8b1a1a; border-radius:0; background:#f0e6d0; color:#8b1a1a; font-size:32rpx; font-weight:600; letter-spacing:.1em; }
+.publish-button::after { border:none; }
