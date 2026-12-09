@@ -1,9 +1,11 @@
 <view class="events-container">
+  <!-- 顶部分类 Tab -->
   <view class="tabs">
     <view class="tab-item {{currentTab === 'event' ? 'active' : ''}}" bindtap="switchTab" data-tab="event">重要事件</view>
     <view class="tab-item {{currentTab === 'shipping' ? 'active' : ''}}" bindtap="switchTab" data-tab="shipping">海运提单清单</view>
   </view>
 
+  <!-- Tab 1：重要事件 -->
   <view class="tab-content" wx:if="{{currentTab === 'event'}}">
     <view class="list-card" wx:for="{{events}}" wx:key="_id">
       <view class="event-info">
@@ -24,9 +26,12 @@
     </view>
   </view>
 
+  <!-- Tab 2：海运清单表格 -->
   <view class="tab-content" wx:if="{{currentTab === 'shipping'}}">
     <scroll-view class="table-scroll" scroll-x="true">
       <view class="manifest-table">
+
+        <!-- 表头 -->
         <view class="table-header">
           <view class="th col-check">打包</view>
           <view class="th col-category">类别</view>
@@ -38,9 +43,12 @@
           <view class="th col-action">操作</view>
         </view>
 
+        <!-- 数据行 -->
         <view class="table-row {{item.done ? 'row-done' : ''}}" wx:for="{{shippingList}}" wx:key="_id">
-          <view class="td col-check" bindtap="toggleShip" data-id="{{item._id}}" data-done="{{item.done}}">
-            <view class="check-box"><text wx:if="{{item.done}}">✔</text></view>
+          <view class="td col-check" bindtap="toggleShip" data-id="{{item._id}}">
+            <view class="check-box">
+              <text wx:if="{{item.done}}">✔</text>
+            </view>
           </view>
 
           <view class="td col-category" bindtap="editCell" data-id="{{item._id}}" data-field="category" data-val="{{item.category}}">

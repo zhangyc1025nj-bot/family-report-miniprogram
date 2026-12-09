@@ -14,45 +14,47 @@
     "pages/post-detail/post-detail"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#F7F7F8",
+    "navigationBarBackgroundColor": "#F5EFDF",
     "navigationBarTitleText": "家庭报备",
     "navigationBarTextStyle": "black"
   },
   "tabBar": {
     "color": "#999999",
-    "selectedColor": "#07C160",
-    "backgroundColor": "#FFFFFF",
+    "selectedColor": "#385B45",
+    "backgroundColor": "#FFFAF0",
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "首页"
+        "text": "首页",
+        "iconPath": "images/tabbar/home.png",
+        "selectedIconPath": "images/tabbar/home-active.png"
       },
       {
         "pagePath": "pages/calendar/calendar",
-        "text": "日历"
+        "text": "日历",
+        "iconPath": "images/tabbar/calendar.png",
+        "selectedIconPath": "images/tabbar/calendar-active.png"
       },
       {
         "pagePath": "pages/publish/publish",
-        "text": "报备"
+        "text": "报备",
+        "iconPath": "images/tabbar/publish.png",
+        "selectedIconPath": "images/tabbar/publish-active.png"
       },
       {
         "pagePath": "pages/family/family",
-        "text": "家人"
+        "text": "家人",
+        "iconPath": "images/tabbar/family.png",
+        "selectedIconPath": "images/tabbar/family-active.png"
       },
       {
         "pagePath": "pages/mine/mine",
-        "text": "我的"
+        "text": "我的",
+        "iconPath": "images/tabbar/mine.png",
+        "selectedIconPath": "images/tabbar/mine-active.png"
       }
     ]
   },
-  "permission": {
-    "scope.userLocation": {
-      "desc": "位置信息用于在报备中选择并显示地点"
-    }
-  },
-  "requiredPrivateInfos": [
-    "chooseLocation"
-  ],
   "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json"
 }

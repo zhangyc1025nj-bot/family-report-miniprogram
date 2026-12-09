@@ -1,0 +1,355 @@
+/*
+ * 家庭报备：绘本蜡笔主题
+ * 只调整颜色、边框、圆角和字体，不增加参考图里的家务/积分功能。
+ */
+
+/* 纸张底色与更亲和的系统圆体感字体 */
+page,
+view,
+text,
+button,
+input,
+textarea,
+picker,
+scroll-view {
+  font-family: "Arial Rounded MT Bold", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+}
+
+page {
+  background-color: #f5efdf !important;
+  color: #40382f !important;
+}
+
+.container,
+.calendar-container,
+.events-container,
+.publish-container,
+.publish-page,
+.post-page,
+.detail-container,
+.detail-page,
+.family-container,
+.member-container,
+.mine-container,
+.message-container,
+.guide-container {
+  background-color: #f5efdf !important;
+  color: #40382f !important;
+}
+
+/* 大卡片：奶油纸面、森林绿描边，金色只作为落笔偏移的轻阴影 */
+.card,
+.post-card,
+.list-card,
+.event-card,
+.header-card,
+.profile-card,
+.member-card,
+.mini-card,
+.guide-card,
+.msg-card,
+.form-paper,
+.post-paper,
+.input-area,
+.nickname-area,
+.location-area,
+.invite-banner,
+.popup-box,
+.comments-section,
+.selected-reports,
+.add-box {
+  background-color: #fffbf2 !important;
+  border: 2rpx solid #405c49 !important;
+  border-radius: 27rpx 34rpx 25rpx 31rpx !important;
+  outline: none !important;
+  box-shadow: 3rpx 4rpx 0 #dec66f !important;
+  color: #40382f !important;
+}
+
+/* 列表卡片边框轻微变化，避免整屏像复制出来的组件 */
+.post-card:nth-child(odd),
+.card:nth-child(odd),
+.list-card:nth-child(odd),
+.event-card:nth-child(odd) {
+  border-color: #c6a949 !important;
+  border-radius: 31rpx 25rpx 34rpx 27rpx !important;
+}
+
+.post-card,
+.card,
+.list-card,
+.event-card,
+.member-card,
+.msg-card,
+.guide-card,
+.mini-card {
+  outline: none !important;
+}
+
+.post-card:active,
+.card:active,
+.list-card:active,
+.event-card:active,
+.member-card:active {
+  opacity: 0.9;
+}
+
+/* 标题用圆润、偏粗的无衬线字，减掉刻板的衬线感 */
+.title,
+.posts-title,
+.section-title,
+.page-heading,
+.publish-page-title,
+.month-title,
+.timeline-title,
+.event-name,
+.post-title,
+.name-big,
+.name,
+.post-name,
+.author-name,
+.g-title {
+  color: #3d382f !important;
+  font-family: "Arial Rounded MT Bold", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+.subtitle,
+.posts-subtitle,
+.page-subtitle,
+.date,
+.time,
+.post-time,
+.desc,
+.tips,
+.empty-desc,
+.g-desc {
+  color: #817966 !important;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  letter-spacing: 0 !important;
+}
+
+/* 轻松的纸片标签：筛选项是椭圆，快捷报备按钮保留手绘方块感 */
+.filter-item,
+.tag,
+.mini-tag,
+.type-item,
+.tab-item {
+  border-radius: 999rpx !important;
+  border: 2rpx solid #d4bb65 !important;
+  background-color: #fffaf0 !important;
+  color: #4a4338 !important;
+  letter-spacing: 0 !important;
+}
+
+.quick-btn,
+.at-btn {
+  border-radius: 13rpx 19rpx 15rpx 21rpx !important;
+  border: 2rpx solid #4b5140 !important;
+  background-color: #fffbf2 !important;
+  color: #433b31 !important;
+  letter-spacing: 0 !important;
+}
+
+.filter-item.active,
+.tab-item.active,
+.type-item.active,
+.type-item.selected,
+.quick-btn.selected,
+.at-btn.selected {
+  background-color: #385b45 !important;
+  border-color: #385b45 !important;
+  color: #fffaf0 !important;
+}
+
+.tag,
+.mini-tag {
+  background-color: #f4e7b9 !important;
+  border-color: #d4bb65 !important;
+  color: #71542d !important;
+}
+
+/* 主要按钮用森林绿，轻操作按钮用芥末黄；避免每个控件都变胶囊 */
+button,
+.btn-publish,
+.main-btn,
+.publish-button,
+.send-btn,
+.send-button,
+.add-btn,
+.add-shipping-btn,
+.empty-btn,
+.confirm,
+.popup-btn.confirm {
+  border-radius: 16rpx 23rpx 17rpx 21rpx !important;
+  border: 2rpx solid #355a43 !important;
+  background-color: #355a43 !important;
+  color: #fffaf0 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+.cancel,
+.edit-btn,
+.upload-btn,
+.create-post-entry,
+.add-event-btn,
+.add-img-btn,
+.choose-image,
+.popup-btn {
+  border-radius: 15rpx 21rpx 17rpx 23rpx !important;
+  border: 2rpx solid #d1ad45 !important;
+  background-color: #f5e8b9 !important;
+  color: #51432d !important;
+}
+
+.delete-btn,
+.delete-report-btn,
+.delete-comment,
+.del-comment-btn,
+.del-btn,
+.remove-image {
+  border-radius: 14rpx 18rpx 13rpx 19rpx !important;
+  color: #a74e42 !important;
+}
+
+/* 输入框像贴在纸上的便签，表面与页面底色清楚区分 */
+input,
+textarea,
+.nickname-input,
+.title-input,
+.content-input,
+.comment-input,
+.popup-input,
+.add-input,
+.input-val,
+.picker-val {
+  box-sizing: border-box;
+  border: 2rpx solid #ddd1b7 !important;
+  border-radius: 18rpx 23rpx 17rpx 21rpx !important;
+  outline: none !important;
+  background-color: #fffdf7 !important;
+  color: #40382f !important;
+}
+
+/* 定位和图片区域使用淡绿色/米色纸片 */
+.location-area,
+.card-location,
+.post-location {
+  border-radius: 15rpx 22rpx 16rpx 20rpx !important;
+  background-color: #f0f1e5 !important;
+  border: 1rpx dashed #66806a !important;
+  color: #405c49 !important;
+}
+
+.image-cell,
+.choose-image,
+.image-upload-area,
+.temp-image,
+.detail-image,
+.post-image,
+.card-image,
+.comment-image {
+  border-radius: 17rpx 23rpx 16rpx 21rpx !important;
+}
+
+.image-cell,
+.image-upload-area,
+.choose-image {
+  background-color: #f9f3e6 !important;
+  border-color: #c9b77f !important;
+}
+
+/* 头像保持圆形，描边改成森林绿 */
+.avatar,
+.post-avatar,
+.comment-avatar,
+.avatar-big {
+  border-radius: 50% !important;
+  border: 3rpx solid #405c49 !important;
+  background-color: #f4e8c9 !important;
+  color: #a7473c !important;
+}
+
+/* 日历格、星期栏、报备点和重要事件星标 */
+.week-days,
+.week-item,
+.day-item {
+  color: #443d33 !important;
+}
+
+.day-item.selected,
+.day-item.current,
+.day-item.active {
+  border-radius: 17rpx 23rpx 16rpx 21rpx !important;
+  background-color: #385b45 !important;
+  color: #fffaf0 !important;
+}
+
+.has-report .dot,
+.dot {
+  background-color: #d3ae43 !important;
+}
+
+.star-mark {
+  color: #b34f43 !important;
+}
+
+/* 海运清单保留标准行列和横向滚动，仅调整颜色与表头样式 */
+.manifest-table,
+.table-scroll {
+  border: 2rpx solid #405c49 !important;
+  border-radius: 21rpx 25rpx 19rpx 23rpx !important;
+  background-color: #fffbf2 !important;
+}
+
+.table-header {
+  background-color: #385b45 !important;
+  color: #fffaf0 !important;
+  border-radius: 18rpx 21rpx 0 0 !important;
+}
+
+.table-row {
+  background-color: #fffbf2 !important;
+  border-bottom: 2rpx solid #e6dcc5 !important;
+  color: #40382f !important;
+}
+
+.table-row:nth-child(odd) {
+  background-color: #f8f1df !important;
+}
+
+.table-row.row-done {
+  background-color: #e9eee3 !important;
+  color: #77796f !important;
+}
+
+.th,
+.td {
+  border-color: #e6dcc5 !important;
+}
+
+.check-box {
+  border-radius: 7rpx 10rpx 7rpx 9rpx !important;
+  border-color: #385b45 !important;
+}
+
+/* 金色点缀留给分隔线和星星，不再给每个卡片叠双框 */
+.divider,
+.w-divider {
+  border-color: #d8c27d !important;
+  color: #c5a13d !important;
+}
+
+.empty-icon,
+.event-icon,
+.plus-icon {
+  color: #d0ab43 !important;
+}
+
+.like-btn.liked,
+.post-action-like.liked,
+.text-red {
+  color: #b45245 !important;
+}

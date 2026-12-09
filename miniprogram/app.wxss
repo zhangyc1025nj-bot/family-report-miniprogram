@@ -1,4 +1,9 @@
-/* 清空默认的全局样式限制 */
+@import "pages/styles/crayon.wxss";
+
+/* 全局绘本蜡笔风格：页面功能和结构仍由各页面文件负责 */
 page {
-  background-color: #F7F7F8;
+  min-height: 100%;
+  background-color: #f5efdf !important;
+  color: #342f27;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
 }

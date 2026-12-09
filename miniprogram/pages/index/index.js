@@ -11,10 +11,17 @@ Page({
     timer: null,
     hasUnread: false,
     weather: null,
-    posts: []
+    posts: [],
+    selectedDate: '',
+    selectedDateLabel: ''
   },
 
   onLoad: function () {
+    const today = this.formatDateKey(new Date())
+    this.setData({
+      selectedDate: today,
+      selectedDateLabel: this.formatDateLabel(today)
+    })
     this.updateTime()
     this.data.timer = setInterval(() => {
       this.updateTime()
@@ -75,10 +82,19 @@ Page({
 
   loadPosts: function () {
     const likedPostIds = wx.getStorageSync('likedPosts') || []
+    const selectedDate = this.data.selectedDate || this.formatDateKey(new Date())
+    const range = this.getDateRange(selectedDate)
+    const dateCondition = db.command.gte(range.start).and(db.command.lt(range.end))
+
     Promise.all([
-      db.collection('posts').orderBy('createTime', 'desc').limit(20).get(),
+      db.collection('posts')
+        .where({ createTime: dateCondition })
+        .orderBy('createTime', 'desc')
+        .limit(100)
+        .get(),
       db.collection('comments').get()
     ]).then(([postRes, commentRes]) => {
+        if (selectedDate !== this.data.selectedDate) return
         const posts = (postRes.data || []).map(post => Object.assign({}, post, {
           timeText: this.formatTime(post.createTime),
           isLiked: likedPostIds.includes(post._id),
@@ -89,6 +105,45 @@ Page({
       .catch(err => {
         console.error('加载帖子失败', err)
       })
+  },
+
+  onDateChange: function (e) {
+    const selectedDate = e.detail.value
+    this.setData({
+      selectedDate,
+      selectedDateLabel: this.formatDateLabel(selectedDate),
+      allReports: [],
+      reports: [],
+      posts: []
+    }, () => {
+      this.loadReports()
+      this.loadPosts()
+    })
+  },
+
+  formatDateKey: function (date) {
+    const d = date instanceof Date ? date : new Date(date)
+    const year = d.getFullYear()
+    const month = ('0' + (d.getMonth() + 1)).slice(-2)
+    const day = ('0' + d.getDate()).slice(-2)
+    return `${year}-${month}-${day}`
+  },
+
+  formatDateLabel: function (dateKey) {
+    const parts = dateKey.split('-').map(Number)
+    const month = parts[1]
+    const day = parts[2]
+    if (dateKey === this.formatDateKey(new Date())) {
+      return `今天 ${month}/${day}`
+    }
+    return `${month}月${day}日`
+  },
+
+  getDateRange: function (dateKey) {
+    const parts = dateKey.split('-').map(Number)
+    const start = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0)
+    const end = new Date(parts[0], parts[1] - 1, parts[2] + 1, 0, 0, 0, 0)
+    return { start, end }
   },
 
   openPostLocation: function (e) {
@@ -165,11 +220,22 @@ Page({
 
   loadReports: function (callback) {
     const likedIds = wx.getStorageSync('likedReports') || []
+    const selectedDate = this.data.selectedDate || this.formatDateKey(new Date())
+    const range = this.getDateRange(selectedDate)
+    const dateCondition = db.command.gte(range.start).and(db.command.lt(range.end))
 
     Promise.all([
-      db.collection('reports').orderBy('createTime', 'desc').get(),
+      db.collection('reports')
+        .where({ createTime: dateCondition })
+        .orderBy('createTime', 'desc')
+        .limit(100)
+        .get(),
       db.collection('comments').get()
     ]).then(([reportRes, commentRes]) => {
+      if (selectedDate !== this.data.selectedDate) {
+        if (callback) callback()
+        return
+      }
       const allComments = commentRes.data
       const typeMap = { status: '状态', trip: '行程', mood: '心情' }
       

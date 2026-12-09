@@ -22,18 +22,17 @@ Page({
     this.setData({ currentTab: e.currentTarget.dataset.tab })
   },
 
+  // ========= 事件逻辑 =========
   loadEvents: function () {
     db.collection('events').orderBy('date', 'asc').get().then(res => {
       const today = new Date()
       today.setHours(0, 0, 0, 0)
-
       const list = res.data.map(e => {
         const eventDate = new Date(e.date)
         const diffTime = eventDate.getTime() - today.getTime()
         const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
         return { ...e, daysLeft: daysLeft >= 0 ? daysLeft : 0 }
       }).filter(e => e.daysLeft >= 0)
-
       this.setData({ events: list })
     })
   },
@@ -64,16 +63,24 @@ Page({
     })
   },
 
+  // ========= 海运清单逻辑 =========
   loadShippingList: function () {
     db.collection('shipping_list')
-      .orderBy('done', 'asc')
       .orderBy('createTime', 'desc')
       .get()
       .then(res => {
-        this.setData({ shippingList: res.data })
+        const shippingList = (res.data || []).map(item => Object.assign({}, item, {
+          done: item.done === true || item.done === 'true' || item.done === 1
+        }))
+        this.setData({ shippingList })
+      })
+      .catch(err => {
+        console.error('加载海运清单失败：', err)
+        wx.showToast({ title: '清单加载失败', icon: 'none' })
       })
   },
 
+  // 新增一行
   addShippingRow: function () {
     const nickName = wx.getStorageSync('myNickName') || '家人'
 
@@ -94,6 +101,7 @@ Page({
     })
   },
 
+  // 点击单元格修改
   editCell: function (e) {
     const { id, field, val } = e.currentTarget.dataset
     const fieldNames = {
@@ -126,6 +134,7 @@ Page({
     })
   },
 
+  // 修改预计送达日期
   editDate: function (e) {
     const id = e.currentTarget.dataset.id
     const newDate = e.detail.value
@@ -141,16 +150,31 @@ Page({
     })
   },
 
+  // 勾选/取消勾选：只更新当前点击的这一行，不重新排序
   toggleShip: function (e) {
-    const { id, done } = e.currentTarget.dataset
+    const id = e.currentTarget.dataset.id
+    const index = this.data.shippingList.findIndex(item => item._id === id)
+    if (index < 0) return
+
+    const previousDone = this.data.shippingList[index].done === true
+    const nextDone = !previousDone
+
+    this.setData({
+      [`shippingList[${index}].done`]: nextDone
+    })
 
     db.collection('shipping_list').doc(id).update({
-      data: { done: !done }
-    }).then(() => {
-      this.loadShippingList()
+      data: { done: nextDone }
+    }).catch(err => {
+      console.error('更新打包状态失败：', err)
+      this.setData({
+        [`shippingList[${index}].done`]: previousDone
+      })
+      wx.showToast({ title: '更新失败，请重试', icon: 'none' })
     })
   },
 
+  // 删除一行
   deleteShipping: function (e) {
     const id = e.currentTarget.dataset.id
 
