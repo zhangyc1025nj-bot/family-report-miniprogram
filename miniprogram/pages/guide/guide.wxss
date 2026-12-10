@@ -40,6 +40,8 @@ page {
   border: 2rpx solid #8b1a1a;
 }
 
+.g-icon image { width: 44rpx; height: 44rpx; }
+
 .g-content { flex: 1; }
 .g-title { 
   font-size: 34rpx; 

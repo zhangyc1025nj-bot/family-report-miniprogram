@@ -34,11 +34,19 @@ Page({
     db.collection('family_members').where({ openid: openid }).get().then(res => {
       if (res.data.length > 0) {
         // 已经加入了某个家庭
-        const familyId = res.data[0].familyId
-        this.setData({ myFamilyId: familyId })
+        const cachedFamilyId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
+        const matchedMember = cachedFamilyId ? res.data.find(item => item.familyId === cachedFamilyId) : null
+        const familyId = (matchedMember || res.data[0]).familyId
+        wx.setStorageSync('myFamilyId', familyId)
+        wx.setStorageSync('myFamilyOpenid', openid)
+        this.setData({ myFamilyId: familyId, inviteCode: '' })
+        this.loadInviteCode(familyId)
         this.loadMembers(familyId)
       } else {
         // 还没加入任何家庭
+        wx.removeStorageSync('myFamilyId')
+        wx.removeStorageSync('myFamilyOpenid')
+        this.setData({ myFamilyId: '', inviteCode: '' })
         wx.hideLoading()
       }
     })
@@ -52,6 +60,17 @@ Page({
     }).catch(err => {
       wx.hideLoading()
       console.error(err)
+    })
+  },
+
+  // 每次重新进入家庭页都从云数据库读取邀请码，避免停留在“查看中…”
+  loadInviteCode: function (familyId) {
+    db.collection('families').where({ familyId: familyId }).get().then(res => {
+      const family = res.data && res.data[0]
+      this.setData({ inviteCode: family && family.inviteCode ? String(family.inviteCode) : '' })
+    }).catch(err => {
+      console.error('读取家庭邀请码失败：', err)
+      this.setData({ inviteCode: '' })
     })
   },
 
@@ -94,6 +113,8 @@ Page({
         myFamilyId: newFamilyId,
         inviteCode: newInviteCode 
       })
+      wx.setStorageSync('myFamilyId', newFamilyId)
+      wx.setStorageSync('myFamilyOpenid', this.data.myOpenid)
       this.loadMembers(newFamilyId)
       wx.showModal({
         title: '家庭创建成功',
@@ -143,6 +164,9 @@ Page({
           inputCode: '', 
           myFamilyId: targetFamilyId 
         })
+        wx.setStorageSync('myFamilyId', targetFamilyId)
+        wx.setStorageSync('myFamilyOpenid', this.data.myOpenid)
+        this.loadInviteCode(targetFamilyId)
         this.loadMembers(targetFamilyId)
         wx.showToast({ title: '加入成功', icon: 'success' })
       })

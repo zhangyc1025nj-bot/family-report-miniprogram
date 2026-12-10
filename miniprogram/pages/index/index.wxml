@@ -12,7 +12,7 @@
       </view>
 
       <view class="msg-icon-wrapper" bindtap="goToMessage">
-        <text class="msg-icon">✉️</text>
+        <image class="msg-icon" src="/images/icons/mail.png" mode="aspectFit" />
         <view class="red-dot" wx:if="{{hasUnread}}"></view>
       </view>
     </view>
@@ -36,7 +36,7 @@
       <text class="posts-subtitle">左右滑动浏览</text>
     </view>
 
-    <scroll-view class="posts-scroll" scroll-x="true" wx:if="{{posts.length > 0}}">
+    <scroll-view class="posts-scroll" scroll-x="true" scroll-left="{{shareScrollLeft}}" scroll-with-animation="true" show-scrollbar="false" bindscroll="onPostsScroll" wx:if="{{posts.length > 0}}">
       <view class="post-card post-card-horizontal" wx:for="{{posts}}" wx:key="_id" bindtap="goToPostDetail" data-id="{{item._id}}">
         <view class="post-head">
           <view class="post-avatar">{{item.nickName[0]}}</view>
@@ -46,26 +46,27 @@
           </view>
           <text class="share-mark">✦</text>
         </view>
-
         <text class="post-title" wx:if="{{item.title}}">{{item.title}}</text>
         <view class="post-content" user-select="true">{{item.content}}</view>
-
         <view class="post-location" wx:if="{{item.locationName}}" catchtap="openPostLocation" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.locationName}}">
-          📍 {{item.locationName}}
+          <image class="inline-icon" src="/images/icons/map-pinned.png" mode="aspectFit" /> {{item.locationName}}
         </view>
-
         <view class="post-images" wx:if="{{item.images.length > 0}}">
           <image wx:for="{{item.images}}" wx:for-item="postImage" wx:key="*this" class="post-image" src="{{postImage}}" mode="aspectFill" catchtap="previewPostImage" data-current="{{postImage}}" data-urls="{{item.images}}" />
         </view>
-
         <view class="post-actions">
           <view class="post-action-like {{item.isLiked ? 'liked' : ''}}" catchtap="togglePostLike" data-id="{{item._id}}" data-liked="{{item.isLiked}}">
-            {{item.isLiked ? '❤️' : '🤍'}} {{item.likes || 0}}
+              <image class="like-heart-icon {{item.isLiked ? 'liked' : ''}}" src="/images/icons/heart.png" mode="aspectFit" />
+              <text>{{item.likes || 0}}</text>
           </view>
-          <text class="post-comment-count">💬 {{item.commentCount || 0}} 条评论 · 点开查看</text>
+          <view class="post-comment-count"><image class="inline-icon" src="/images/icons/message-square-more.png" mode="aspectFit" /><text>{{item.commentCount || 0}} 条评论 · 点开查看</text></view>
         </view>
       </view>
     </scroll-view>
+
+    <view class="share-dots" wx:if="{{posts.length > 1}}">
+      <view wx:for="{{posts}}" wx:key="_id" class="share-dot {{activeShareIndex === index ? 'active' : ''}}" data-index="{{index}}" bindtap="goToShareDot"></view>
+    </view>
 
     <view class="posts-empty" wx:if="{{posts.length === 0}}">
       <text>这一天还没有分享，留一个位置给日常小故事 ✦</text>
@@ -98,7 +99,7 @@
         </view>
         <view class="tag-area">
           <view class="tag">{{item.typeText}}</view>
-          <view class="comment-badge" wx:if="{{item.commentCount > 0}}">💬 {{item.commentCount}}</view>
+          <view class="comment-badge" wx:if="{{item.commentCount > 0}}"><image class="inline-icon" src="/images/icons/message-square-more.png" mode="aspectFit" /> {{item.commentCount}}</view>
         </view>
       </view>
 
@@ -109,7 +110,7 @@
         data-lat="{{item.latitude}}"
         data-lng="{{item.longitude}}"
         data-name="{{item.location}}">
-        <text class="loc-icon">📍</text>
+        <image class="loc-icon" src="/images/icons/map-pinned.png" mode="aspectFit" />
         <text class="loc-text">{{item.location}}</text>
       </view>
 
@@ -119,7 +120,7 @@
 
       <view class="card-footer">
         <view class="like-btn {{item.isLiked ? 'liked' : ''}}" catchtap="toggleLike" data-id="{{item._id}}" data-liked="{{item.isLiked}}">
-          <text class="like-icon">{{item.isLiked ? '❤️' : '🤍'}}</text>
+          <image class="like-icon {{item.isLiked ? 'liked' : ''}}" src="/images/icons/heart.png" mode="aspectFit" />
           <text class="like-count">{{item.likes || 0}} 赞</text>
         </view>
       </view>

@@ -12,7 +12,7 @@
     <view class="content">{{report.content}}</view>
     
     <view class="card-location" wx:if="{{report.location}}" bindtap="openLocation">
-      <text class="loc-icon">📍</text>
+      <image class="loc-icon" src="/images/icons/map-pinned.png" mode="aspectFit" />
       <text class="loc-text">{{report.location}}</text>
     </view>
 
@@ -22,18 +22,18 @@
 
     <view class="action-bar">
       <view class="like-btn" bindtap="toggleLike">
-        <text class="like-icon">{{report.isLiked ? '❤️' : '🤍'}}</text>
+        <image class="like-icon {{report.isLiked ? 'liked' : ''}}" src="/images/icons/heart.png" mode="aspectFit" />
         <text class="like-count {{report.isLiked ? 'text-red' : ''}}">{{report.likes || 0}}</text>
       </view>
       <view class="action-right">
         <text class="edit-btn" bindtap="goToEdit">修改</text>
-        <text class="delete-report-btn" bindtap="deleteReport">删除</text>
+        <view class="delete-report-btn" bindtap="deleteReport"><image class="trash-icon" src="/images/icons/trash.png" mode="aspectFit" /><text>删除</text></view>
       </view>
     </view>
   </view>
 
   <view class="comments-section">
-    <view class="section-title">家人留言 ({{comments.length}})</view>
+    <view class="section-title"><image class="inline-icon" src="/images/icons/message-square-more.png" mode="aspectFit" /> 家人留言 ({{comments.length}})</view>
     
     <view class="comment-list" wx:if="{{comments.length > 0}}">
       <view class="comment-item" wx:for="{{comments}}" wx:key="_id">
@@ -43,7 +43,7 @@
             <text class="comment-name">{{item.nickName}}</text>
             <view class="comment-right">
               <text class="comment-time">{{item.timeText}}</text>
-              <text class="del-comment-btn" bindtap="deleteComment" data-id="{{item._id}}">×</text>
+              <image class="del-comment-btn" src="/images/icons/trash.png" mode="aspectFit" bindtap="deleteComment" data-id="{{item._id}}" />
             </view>
           </view>
           <view class="comment-content">{{item.content}}</view>

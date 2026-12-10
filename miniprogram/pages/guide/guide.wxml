@@ -22,7 +22,7 @@
     </view>
 
     <view class="guide-card">
-      <view class="g-icon">📍</view>
+      <view class="g-icon"><image src="/images/icons/map-pinned.png" mode="aspectFit" /></view>
       <view class="g-content">
         <text class="g-title">地图定位</text>
         <text class="g-desc">发布报备时可添加位置。家人点击报备卡片上的绿色位置标签，就能在地图上看到你。</text>
@@ -30,7 +30,7 @@
     </view>
 
     <view class="guide-card">
-      <view class="g-icon">✉️</view>
+      <view class="g-icon"><image src="/images/icons/mail.png" mode="aspectFit" /></view>
       <view class="g-content">
         <text class="g-title">互动消息</text>
         <text class="g-desc">首页右上角的信封里，能看到家人给你的点赞和留言。</text>

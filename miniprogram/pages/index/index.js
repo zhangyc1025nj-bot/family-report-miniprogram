@@ -12,16 +12,26 @@ Page({
     hasUnread: false,
     weather: null,
     posts: [],
+    activeShareIndex: 0,
+    shareScrollLeft: 0,
+    shareCardStridePx: 0,
     selectedDate: '',
-    selectedDateLabel: ''
+    selectedDateLabel: '',
+    loadingReports: false,
+    loadingPosts: false
   },
 
   onLoad: function () {
     const today = this.formatDateKey(new Date())
+    const savedDate = wx.getStorageSync('homeSelectedDate')
+    const initialDate = savedDate || today
+    const systemInfo = wx.getSystemInfoSync()
     this.setData({
-      selectedDate: today,
-      selectedDateLabel: this.formatDateLabel(today)
+      selectedDate: initialDate,
+      selectedDateLabel: this.formatDateLabel(initialDate),
+      shareCardStridePx: systemInfo.windowWidth * 628 / 750
     })
+    if (!savedDate) wx.setStorageSync('homeSelectedDate', today)
     this.updateTime()
     this.data.timer = setInterval(() => {
       this.updateTime()
@@ -30,8 +40,23 @@ Page({
   },
 
   onShow: function () {
-    this.loadReports()
-    this.loadPosts()
+    const savedDate = wx.getStorageSync('homeSelectedDate')
+    const selectedDate = savedDate || this.data.selectedDate || this.formatDateKey(new Date())
+    const refreshForDate = () => {
+      this.loadReports()
+      this.loadPosts()
+    }
+    if (selectedDate !== this.data.selectedDate) {
+      this.setData({
+        selectedDate,
+        selectedDateLabel: this.formatDateLabel(selectedDate),
+        allReports: [],
+        reports: [],
+        posts: []
+      }, refreshForDate)
+    } else {
+      refreshForDate()
+    }
     this.updateTime()
     this.checkUnread()
     this.getWeather() // 每次回到首页刷新天气，确保切换时区后能立马更新
@@ -83,6 +108,9 @@ Page({
   loadPosts: function () {
     const likedPostIds = wx.getStorageSync('likedPosts') || []
     const selectedDate = this.data.selectedDate || this.formatDateKey(new Date())
+    const requestId = (this.postsRequestId || 0) + 1
+    this.postsRequestId = requestId
+    this.setData({ loadingPosts: true })
     const range = this.getDateRange(selectedDate)
     const dateCondition = db.command.gte(range.start).and(db.command.lt(range.end))
 
@@ -94,21 +122,24 @@ Page({
         .get(),
       db.collection('comments').get()
     ]).then(([postRes, commentRes]) => {
-        if (selectedDate !== this.data.selectedDate) return
+        if (requestId !== this.postsRequestId || selectedDate !== this.data.selectedDate) return
         const posts = (postRes.data || []).map(post => Object.assign({}, post, {
           timeText: this.formatTime(post.createTime),
           isLiked: likedPostIds.includes(post._id),
           commentCount: (commentRes.data || []).filter(comment => comment.postId === post._id).length
         }))
-        this.setData({ posts })
+        this.setData({ posts, activeShareIndex: 0, shareScrollLeft: 0, loadingPosts: false })
       })
       .catch(err => {
+        if (requestId !== this.postsRequestId) return
         console.error('加载帖子失败', err)
+        this.setData({ loadingPosts: false })
       })
   },
 
   onDateChange: function (e) {
     const selectedDate = e.detail.value
+    wx.setStorageSync('homeSelectedDate', selectedDate)
     this.setData({
       selectedDate,
       selectedDateLabel: this.formatDateLabel(selectedDate),
@@ -162,6 +193,20 @@ Page({
 
   goToPostDetail: function (e) {
     wx.navigateTo({ url: `/pages/post-detail/post-detail?id=${e.currentTarget.dataset.id}` })
+  },
+
+  onPostsScroll: function (e) {
+    const stride = this.data.shareCardStridePx
+    if (!stride) return
+    const index = Math.max(0, Math.round(e.detail.scrollLeft / stride))
+    if (index !== this.data.activeShareIndex) this.setData({ activeShareIndex: index })
+  },
+
+  goToShareDot: function (e) {
+    const index = Number(e.currentTarget.dataset.index)
+    const stride = this.data.shareCardStridePx
+    if (!stride) return
+    this.setData({ activeShareIndex: index, shareScrollLeft: index * stride })
   },
 
   togglePostLike: function (e) {
@@ -221,6 +266,9 @@ Page({
   loadReports: function (callback) {
     const likedIds = wx.getStorageSync('likedReports') || []
     const selectedDate = this.data.selectedDate || this.formatDateKey(new Date())
+    const requestId = (this.reportsRequestId || 0) + 1
+    this.reportsRequestId = requestId
+    this.setData({ loadingReports: true })
     const range = this.getDateRange(selectedDate)
     const dateCondition = db.command.gte(range.start).and(db.command.lt(range.end))
 
@@ -232,7 +280,7 @@ Page({
         .get(),
       db.collection('comments').get()
     ]).then(([reportRes, commentRes]) => {
-      if (selectedDate !== this.data.selectedDate) {
+      if (requestId !== this.reportsRequestId || selectedDate !== this.data.selectedDate) {
         if (callback) callback()
         return
       }
@@ -250,13 +298,15 @@ Page({
         }
       })
       
-      this.setData({ allReports: list }, () => {
+      this.setData({ allReports: list, loadingReports: false }, () => {
         this.changeFilter({ currentTarget: { dataset: { type: this.data.currentFilter } } })
       })
       
       if (callback) callback()
     }).catch(err => {
+      if (requestId !== this.reportsRequestId) return
       console.error('加载失败', err)
+      this.setData({ loadingReports: false })
       if (callback) callback()
     })
   },

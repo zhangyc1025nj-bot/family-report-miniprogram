@@ -4,7 +4,7 @@ Page({
   data: {
     types: [
       { value: 'status', label: '状态', icon: '🟢' },
-      { value: 'trip', label: '行程', icon: '✈️' },
+      { value: 'trip', label: '行程', icon: '✈️', iconPath: '/images/icons/plane-takeoff.png' },
       { value: 'mood', label: '心情', icon: '😊' }
     ],
     selectedType: 'status',
@@ -23,11 +23,10 @@ Page({
     if (savedName) this.setData({ nickName: savedName })
   },
 
-  // 从地图或相册返回时也会触发 onShow。
-  // 普通发布状态下不要清空表单。
+  // 注意：从地图或相册返回也会触发 onShow。
+  // 这里只恢复编辑数据，不能在普通情况下清空表单。
   onShow: function () {
     const editData = wx.getStorageSync('edit_report_temp')
-
     if (editData && editData.id) {
       this.setData({
         editId: editData.id,
@@ -38,7 +37,6 @@ Page({
         longitude: editData.longitude || 0,
         images: editData.images || []
       })
-
       wx.setNavigationBarTitle({ title: '修改报备' })
       wx.removeStorageSync('edit_report_temp')
     }
@@ -60,7 +58,7 @@ Page({
     this.setData({ content: e.detail.value })
   },
 
-  // 输入框失焦时同步一次，避免点地图或图片时漏掉最后输入的文字。
+  // 输入框失焦时再同步一次，避免点地图、相册或按钮时漏掉最后输入的文字。
   onTextareaBlur: function (e) {
     this.setData({ content: e.detail.value || '' })
   },
@@ -73,13 +71,9 @@ Page({
   insertAt: function (e) {
     const name = e.currentTarget.dataset.name
     let content = this.data.content || ''
-
-    if (content && !content.endsWith(' ')) {
-      content += ' '
-    }
-
+    if (content && !content.endsWith(' ')) content += ' '
     content += '@' + name + ' '
-    this.setData({ content: content, cursor: content.length })
+    this.setData({ content, cursor: content.length })
     wx.vibrateShort()
   },
 
@@ -94,9 +88,7 @@ Page({
       },
       fail: (err) => {
         // 用户主动取消时不显示错误。
-        if (err && err.errMsg && err.errMsg.indexOf('cancel') !== -1) {
-          return
-        }
+        if (err && err.errMsg && err.errMsg.indexOf('cancel') !== -1) return
 
         console.error('选择位置失败：', err)
         wx.showModal({
@@ -109,16 +101,11 @@ Page({
   },
 
   clearLocation: function () {
-    this.setData({
-      locationName: '',
-      latitude: 0,
-      longitude: 0
-    })
+    this.setData({ locationName: '', latitude: 0, longitude: 0 })
   },
 
   chooseImage: function () {
     const remaining = 3 - this.data.images.length
-
     if (remaining <= 0) {
       wx.showToast({ title: '最多添加3张图片', icon: 'none' })
       return
@@ -130,15 +117,10 @@ Page({
       sourceType: ['album', 'camera'],
       success: (res) => {
         const files = (res.tempFiles || []).map(item => item.tempFilePath)
-        this.setData({
-          images: (this.data.images || []).concat(files)
-        })
+        this.setData({ images: (this.data.images || []).concat(files) })
       },
       fail: (err) => {
-        if (err && err.errMsg && err.errMsg.indexOf('cancel') !== -1) {
-          return
-        }
-
+        if (err && err.errMsg && err.errMsg.indexOf('cancel') !== -1) return
         console.error('选择图片失败：', err)
         wx.showToast({ title: '选择图片失败，请重试', icon: 'none' })
       }
@@ -148,7 +130,7 @@ Page({
   deleteImage: function (e) {
     const images = (this.data.images || []).slice()
     images.splice(Number(e.currentTarget.dataset.index), 1)
-    this.setData({ images: images })
+    this.setData({ images })
   },
 
   previewImage: function (e) {
@@ -174,7 +156,6 @@ Page({
       wx.showToast({ title: '写点什么吧', icon: 'none' })
       return
     }
-
     if (!nickName) {
       wx.showToast({ title: '填一下你是谁吧', icon: 'none' })
       return
@@ -184,47 +165,37 @@ Page({
     wx.showLoading({ title: editId ? '保存中...' : '发布中...' })
 
     const uploadTasks = images.map((path, index) => {
-      // 已经上传过的云文件不重复上传。
+      // 编辑旧报备时，已上传的云文件 ID 不要再次上传。
       if (typeof path === 'string' && path.indexOf('cloud://') === 0) {
         return Promise.resolve(path)
       }
-
       const cloudPath = `report_images/${Date.now()}-${index}.png`
-      return wx.cloud.uploadFile({
-        cloudPath: cloudPath,
-        filePath: path
-      }).then(res => res.fileID)
+      return wx.cloud.uploadFile({ cloudPath, filePath: path }).then(res => res.fileID)
     })
 
     Promise.all(uploadTasks)
       .then(fileIDs => {
         const dataToSave = {
           type: selectedType,
-          content: content,
-          nickName: nickName,
+          content,
+          nickName,
           location: locationName,
-          latitude: latitude,
-          longitude: longitude,
+          latitude,
+          longitude,
           images: fileIDs
         }
 
         if (editId) {
-          return db.collection('reports').doc(editId).update({
-            data: dataToSave
-          })
+          return db.collection('reports').doc(editId).update({ data: dataToSave })
         }
 
         dataToSave.likes = 0
         dataToSave.createTime = db.serverDate()
-
-        return db.collection('reports').add({
-          data: dataToSave
-        })
+        return db.collection('reports').add({ data: dataToSave })
       })
       .then(() => {
         wx.hideLoading()
         wx.setStorageSync('myNickName', nickName)
-
         this.setData({
           content: '',
           images: [],
@@ -235,21 +206,13 @@ Page({
           selectedType: 'status',
           submitting: false
         })
-
-        wx.showToast({
-          title: editId ? '修改成功' : '已发布',
-          icon: 'success'
-        })
-
-        setTimeout(() => {
-          wx.switchTab({ url: '/pages/index/index' })
-        }, 700)
+        wx.showToast({ title: editId ? '修改成功' : '已发布', icon: 'success' })
+        setTimeout(() => wx.switchTab({ url: '/pages/index/index' }), 700)
       })
       .catch(err => {
         wx.hideLoading()
         this.setData({ submitting: false })
         console.error('报备保存失败：', err)
-
         wx.showModal({
           title: '操作失败',
           content: (err && err.errMsg) || '请检查网络和云开发配置。',

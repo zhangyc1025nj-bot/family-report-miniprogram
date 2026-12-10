@@ -93,7 +93,9 @@ page {
 }
 
 .msg-icon {
-  font-size: 29rpx;
+  display: block;
+  width: 34rpx;
+  height: 34rpx;
 }
 
 .red-dot {
@@ -182,6 +184,9 @@ page {
   width: 100%;
   white-space: nowrap;
 }
+.share-dots { display: flex; align-items: center; justify-content: center; gap: 12rpx; padding: 2rpx 0 18rpx; }
+.share-dot { width: 11rpx; height: 11rpx; border-radius: 50%; background: #d8cfb8; transition: all .2s ease; }
+.share-dot.active { width: 17rpx; height: 17rpx; background: #26231f; }
 
 .post-card-horizontal {
   display: inline-block;
@@ -301,6 +306,9 @@ page {
 }
 
 .post-action-like {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
   padding: 5rpx 11rpx;
   border: 1rpx solid #d8c27d;
   border-radius: 12rpx 16rpx 13rpx 17rpx;
@@ -311,10 +319,24 @@ page {
 .post-action-like.liked {
   color: #b45245;
 }
+.like-heart-icon { display: block; width: 25rpx; height: 25rpx; opacity: .45; }
+.like-heart-icon.liked { opacity: 1; }
 
 .post-comment-count {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6rpx;
   color: #817966;
   font-size: 19rpx;
+}
+
+.inline-icon {
+  display: inline-block;
+  flex: none;
+  width: 24rpx;
+  height: 24rpx;
+  vertical-align: middle;
 }
 
 .posts-empty {
@@ -454,6 +476,10 @@ page {
 }
 
 .comment-badge {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4rpx;
   color: #a7473c;
   font-size: 17rpx;
 }
@@ -484,9 +510,11 @@ page {
 }
 
 .loc-icon {
+  display: block;
+  flex: none;
+  width: 24rpx;
+  height: 24rpx;
   margin-right: 5rpx;
-  color: #a7473c;
-  font-size: 19rpx;
 }
 
 .loc-text {
@@ -530,9 +558,13 @@ page {
 }
 
 .like-icon {
+  display: block;
+  width: 28rpx;
+  height: 28rpx;
   margin-right: 5rpx;
-  font-size: 19rpx;
+  opacity: .45;
 }
+.like-icon.liked { opacity: 1; }
 
 .like-count {
   color: #51483d;

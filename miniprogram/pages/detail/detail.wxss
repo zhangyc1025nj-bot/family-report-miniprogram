@@ -31,7 +31,8 @@ page {
 
 /* 位置 */
 .card-location { display: inline-flex; align-items: center; background: transparent; padding: 8rpx 16rpx; border-radius: 0; border: 1px dashed #8b1a1a; margin-bottom: 24rpx; }
-.loc-icon { font-size: 24rpx; margin-right: 8rpx; color: #8b1a1a; }
+.loc-icon { display: block; width: 26rpx; height: 26rpx; flex: none; margin-right: 8rpx; }
+.inline-icon { display: inline-block; width: 27rpx; height: 27rpx; margin-right: 8rpx; vertical-align: middle; }
 .loc-text { font-size: 26rpx; color: #8b1a1a; font-weight: 600; }
 
 /* 图片 */
@@ -41,18 +42,20 @@ page {
 /* 操作栏 */
 .action-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 32rpx; padding-top: 24rpx; border-top: 2rpx double #3d2b1f; }
 .like-btn { display: flex; align-items: center; background: transparent; padding: 8rpx 20rpx; border-radius: 0; border: 1px solid #3d2b1f; }
-.like-icon { font-size: 32rpx; margin-right: 8rpx; }
+.like-icon { display: block; width: 34rpx; height: 34rpx; margin-right: 8rpx; opacity: .45; }
+.like-icon.liked { opacity: 1; }
 .like-count { font-size: 28rpx; color: #8b1a1a; font-weight: 600; }
 .text-red { color: #8b1a1a !important; }
 
 /* 👇 修复：修改和删除加上了边框 */
 .action-right { display: flex; align-items: center; gap: 24rpx; }
 .edit-btn { font-size: 28rpx; color: #3d2b1f; padding: 8rpx 20rpx; letter-spacing: 0.1em; border: 1px solid #3d2b1f; }
-.delete-report-btn { font-size: 28rpx; color: #8b1a1a; padding: 8rpx 20rpx; letter-spacing: 0.1em; border: 1px solid #8b1a1a; }
+.delete-report-btn { display: flex; align-items: center; font-size: 28rpx; color: #8b1a1a; padding: 8rpx 20rpx; letter-spacing: 0.1em; border: 1px solid #8b1a1a; }
+.trash-icon { width: 28rpx; height: 28rpx; margin-right: 6rpx; }
 
 /* 评论区 */
 .comments-section { background: transparent; border-radius: 0; padding: 32rpx 0; }
-.section-title { font-size: 34rpx; font-weight: 600; margin-bottom: 24rpx; color: #8b1a1a; border-bottom: 2rpx solid #c9a74e; padding-bottom: 12rpx; }
+.section-title { display: flex; align-items: center; gap: 8rpx; font-size: 34rpx; font-weight: 600; margin-bottom: 24rpx; color: #8b1a1a; border-bottom: 2rpx solid #c9a74e; padding-bottom: 12rpx; }
 .comment-item { display: flex; margin-bottom: 24rpx; border-bottom: 1px dashed #c9a74e; padding-bottom: 24rpx; }
 .comment-avatar { width: 60rpx; height: 60rpx; border-radius: 4rpx; background: rgba(201,167,78,0.18); color: #8b1a1a; display: flex; align-items: center; justify-content: center; font-size: 28rpx; margin-right: 16rpx; flex-shrink: 0; border: 1px solid #8b1a1a; }
 .comment-main { flex: 1; }
@@ -60,8 +63,8 @@ page {
 .comment-name { font-size: 28rpx; color: #8b1a1a; font-weight: 600; }
 .comment-right { display: flex; align-items: center; gap: 16rpx; }
 .comment-time { font-size: 24rpx; color: #3d2b1f; font-family: Georgia, serif; }
-.del-comment-btn { font-size: 32rpx; color: #c9a74e; padding: 0 10rpx; }
-.del-comment-btn:active { color: #8b1a1a; }
+.del-comment-btn { width: 29rpx; height: 29rpx; padding: 0 6rpx; }
+.del-comment-btn:active { opacity: 0.65; }
 .comment-content { font-size: 28rpx; color: #3d2b1f; line-height: 1.6; }
 .comment-image { width: 200rpx; border-radius: 0; margin-top: 12rpx; border: 2rpx solid #3d2b1f; padding: 4rpx; background: #f0e6d0; box-sizing: border-box; }
 .no-comments { text-align: center; color: #3d2b1f; font-size: 28rpx; padding: 40rpx 0; font-style: italic; }

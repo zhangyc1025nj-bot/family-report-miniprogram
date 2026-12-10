@@ -6,20 +6,20 @@
     </view>
     <text class="post-title">{{post.title}}</text>
     <view class="post-content">{{post.content}}</view>
-    <view wx:if="{{post.locationName}}" class="location" bindtap="openLocation">📍 {{post.locationName}}</view>
+    <view wx:if="{{post.locationName}}" class="location" bindtap="openLocation"><image class="inline-icon" src="/images/icons/map-pinned.png" mode="aspectFit" /> {{post.locationName}}</view>
     <view class="image-list" wx:if="{{post.images && post.images.length}}">
       <image wx:for="{{post.images}}" wx:key="*this" src="{{item}}" mode="widthFix" bindtap="previewImage" data-current="{{item}}" />
     </view>
-    <view class="like-row" bindtap="toggleLike"><text>{{post.isLiked ? '❤️' : '🤍'}}</text><text>{{post.likes || 0}} 赞</text></view>
+    <view class="like-row" bindtap="toggleLike"><image class="like-heart-icon {{post.isLiked ? 'liked' : ''}}" src="/images/icons/heart.png" mode="aspectFit" /><text>{{post.likes || 0}} 赞</text></view>
   </view>
 
   <view class="comments-section">
-    <view class="section-title">评论（{{comments.length}}）</view>
+    <view class="section-title"><image class="inline-icon" src="/images/icons/message-square-more.png" mode="aspectFit" /> 评论（{{comments.length}}）</view>
     <view wx:if="{{comments.length}}">
       <view class="comment-row" wx:for="{{comments}}" wx:key="_id">
         <view class="comment-avatar">{{item.nickName ? item.nickName[0] : '家'}}</view>
         <view class="comment-main">
-          <view class="comment-header"><text class="comment-name">{{item.nickName}}</text><view><text class="comment-time">{{item.timeText}}</text><text class="delete-comment" bindtap="deleteComment" data-id="{{item._id}}"> × </text></view></view>
+          <view class="comment-header"><text class="comment-name">{{item.nickName}}</text><view><text class="comment-time">{{item.timeText}}</text><image class="delete-comment" src="/images/icons/trash.png" mode="aspectFit" bindtap="deleteComment" data-id="{{item._id}}" /></view></view>
           <view class="comment-text">{{item.content}}</view>
         </view>
       </view>

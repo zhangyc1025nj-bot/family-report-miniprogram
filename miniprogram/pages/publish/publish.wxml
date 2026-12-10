@@ -6,12 +6,7 @@
 
   <view class="nickname-area">
     <text class="nickname-label">我是：</text>
-    <input
-      class="nickname-input"
-      placeholder="填你的称呼"
-      value="{{nickName}}"
-      bindinput="onNicknameInput"
-    />
+    <input class="nickname-input" placeholder="填你的称呼" value="{{nickName}}" bindinput="onNicknameInput" />
   </view>
 
   <view class="quick-area">
@@ -23,19 +18,15 @@
   </view>
 
   <view class="type-select">
-    <view
-      class="type-item {{selectedType === item.value ? 'active' : ''}}"
-      wx:for="{{types}}"
-      wx:key="value"
-      bindtap="selectType"
-      data-type="{{item.value}}"
-    >
-      <text class="type-icon">{{item.icon}}</text>
+    <view class="type-item {{selectedType === item.value ? 'active' : ''}}" wx:for="{{types}}" wx:key="value" bindtap="selectType" data-type="{{item.value}}">
+      <image wx:if="{{item.iconPath}}" class="type-icon-image" src="{{item.iconPath}}" mode="aspectFit" />
+      <text wx:else class="type-icon">{{item.icon}}</text>
       <text class="type-label">{{item.label}}</text>
     </view>
   </view>
 
   <view class="input-area">
+    <!-- 👇 新增：@家人快捷区 -->
     <view class="at-family-area">
       <text class="at-label">@家人：</text>
       <view class="at-btn" bindtap="insertAt" data-name="老妈">老妈</view>
@@ -43,35 +34,19 @@
       <view class="at-btn" bindtap="insertAt" data-name="所有人">所有人</view>
     </view>
 
-    <textarea
-      class="textarea"
-      placeholder="想对家人说什么..."
-      maxlength="200"
-      value="{{content}}"
-      bindinput="onInput"
-      bindblur="onTextareaBlur"
-    />
-
+    <textarea class="textarea" placeholder="想对家人说什么..." maxlength="200" value="{{content}}" bindinput="onInput" bindblur="onTextareaBlur" />
+    
     <view class="location-area" bindtap="chooseLocation">
-      <text class="location-icon">📍</text>
-      <text class="location-text {{locationName ? 'has-location' : ''}}">
-        {{locationName || '添加当前位置'}}
-      </text>
+      <image class="location-icon" src="/images/icons/map-pinned.png" mode="aspectFit" />
+      <text class="location-text {{locationName ? 'has-location' : ''}}">{{locationName || '添加当前位置'}}</text>
       <text class="location-close" wx:if="{{locationName}}" catchtap="clearLocation">×</text>
     </view>
 
     <view class="image-upload-area">
       <view class="image-item" wx:for="{{images}}" wx:key="*this">
-        <image
-          src="{{item}}"
-          mode="aspectFill"
-          bindtap="previewImage"
-          data-urls="{{images}}"
-          data-current="{{item}}"
-        ></image>
-        <view class="delete-btn" bindtap="deleteImage" data-index="{{index}}">×</view>
+        <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-urls="{{images}}" data-current="{{item}}"></image>
+        <view class="delete-btn" bindtap="deleteImage" data-index="{{index}}"><image class="trash-icon" src="/images/icons/trash.png" mode="aspectFit" /></view>
       </view>
-
       <view class="upload-btn" bindtap="chooseImage" wx:if="{{images.length < 3}}">
         <text class="plus-icon">+</text>
         <text class="upload-text">添加图片</text>
@@ -79,7 +54,5 @@
     </view>
   </view>
 
-  <button class="btn-publish" bindtap="submit" loading="{{submitting}}" disabled="{{submitting}}">
-    {{editId ? '保存修改' : '发布报备'}}
-  </button>
+  <button class="btn-publish" bindtap="submit">{{editId ? '保存修改' : '发布报备'}}</button>
 </view>

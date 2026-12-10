@@ -24,6 +24,7 @@ page {
 .type-item:last-child { margin-right: 0; }
 .type-item.active { background: rgba(201, 167, 78, 0.18); border: 2rpx solid #8b1a1a; outline: 1px solid #c9a74e; outline-offset: -6rpx; }
 .type-icon { font-size: 44rpx; margin-bottom: 12rpx; }
+.type-icon-image { width: 44rpx; height: 44rpx; margin-bottom: 12rpx; }
 .type-label { font-size: 26rpx; color: #3d2b1f; letter-spacing: 0.1em; }
 .type-item.active .type-label { color: #8b1a1a; font-weight: 600; }
 
@@ -33,7 +34,7 @@ page {
 
 /* 位置 */
 .location-area { display: flex; align-items: center; background: transparent; padding: 16rpx 24rpx; border-radius: 0; margin-top: 20rpx; border: 1px dashed #8b1a1a; }
-.location-icon { font-size: 28rpx; margin-right: 12rpx; }
+.location-icon { width: 30rpx; height: 30rpx; flex: none; margin-right: 12rpx; }
 .location-text { font-size: 26rpx; color: #8b1a1a; flex: 1; letter-spacing: 0.05em; }
 .has-location { color: #8b1a1a; font-weight: 600; }
 .location-close { font-size: 32rpx; color: #8b1a1a; padding: 0 10rpx; }
@@ -42,7 +43,8 @@ page {
 .image-upload-area { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 24rpx; }
 .image-item { width: 160rpx; height: 160rpx; border-radius: 0; position: relative; border: 2rpx solid #3d2b1f; padding: 4rpx; background: #f0e6d0; }
 .image-item image { width: 100%; height: 100%; border-radius: 0; }
-.delete-btn { position: absolute; top: -10rpx; right: -10rpx; width: 40rpx; height: 40rpx; background: #8b1a1a; color: #f0e6d0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28rpx; border: 2rpx solid #f0e6d0; }
+.delete-btn { position: absolute; top: -10rpx; right: -10rpx; width: 40rpx; height: 40rpx; background: #fffaf0; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2rpx solid #f0e6d0; }
+.delete-btn image { width: 25rpx; height: 25rpx; }
 .upload-btn { width: 160rpx; height: 160rpx; background: transparent; border: 2rpx dashed #3d2b1f; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .plus-icon { font-size: 48rpx; color: #3d2b1f; line-height: 1; margin-bottom: 8rpx; }
 .upload-text { font-size: 22rpx; color: #3d2b1f; letter-spacing: 0.1em; }

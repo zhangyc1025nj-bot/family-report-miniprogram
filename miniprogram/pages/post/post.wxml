@@ -7,7 +7,8 @@
     <textarea class="content-input" placeholder="详细记录这件事……" value="{{content}}" bindinput="onContentInput" maxlength="2000" auto-height="true" />
 
     <view class="location-row" bindtap="chooseLocation">
-      <text>📍 {{locationName || '添加位置'}}</text>
+      <image class="location-icon" src="/images/icons/map-pinned.png" mode="aspectFit" />
+      <text>{{locationName || '添加位置'}}</text>
       <text wx:if="{{locationName}}" class="clear-location" catchtap="clearLocation">移除</text>
     </view>
 
@@ -15,7 +16,7 @@
     <view class="image-grid">
       <view class="image-cell" wx:for="{{images}}" wx:key="*this">
         <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-current="{{item}}" />
-        <text class="remove-image" catchtap="removeImage" data-index="{{index}}">×</text>
+        <image class="remove-image" src="/images/icons/trash.png" mode="aspectFit" catchtap="removeImage" data-index="{{index}}" />
       </view>
       <view class="choose-image" wx:if="{{images.length < 9}}" bindtap="chooseImages">
         <text class="image-plus">＋</text><text>添加照片</text>

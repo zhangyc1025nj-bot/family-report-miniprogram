@@ -2,14 +2,15 @@
   <!-- 顶部分类 Tab -->
   <view class="tabs">
     <view class="tab-item {{currentTab === 'event' ? 'active' : ''}}" bindtap="switchTab" data-tab="event">重要事件</view>
-    <view class="tab-item {{currentTab === 'shipping' ? 'active' : ''}}" bindtap="switchTab" data-tab="shipping">海运提单清单</view>
+    <view class="tab-item {{currentTab === 'shipping' ? 'active' : ''}}" bindtap="switchTab" data-tab="shipping"><text>海运提单清单</text><image class="tab-title-icon" src="/images/icons/layout-list.png" mode="aspectFit" /></view>
   </view>
 
   <!-- Tab 1：重要事件 -->
   <view class="tab-content" wx:if="{{currentTab === 'event'}}">
     <view class="list-card" wx:for="{{events}}" wx:key="_id">
       <view class="event-info">
-        <text class="title">{{item.title}}</text>
+        <view class="event-title-row"><image class="event-type-icon" src="{{item.eventIcon}}" mode="aspectFit" /><text class="title">{{item.title}}</text></view>
+        <text class="event-type-label">{{item.eventTypeText}}</text>
         <text class="date">{{item.date}}</text>
       </view>
       <view class="countdown">
@@ -18,6 +19,10 @@
     </view>
 
     <view class="add-box">
+      <view class="event-type-tabs">
+        <view class="event-type-option {{selectedEventType === 'flight' ? 'selected' : ''}}" data-type="flight" bindtap="selectEventType"><image src="/images/icons/plane-takeoff.png" mode="aspectFit" />航班</view>
+        <view class="event-type-option {{selectedEventType === 'other' ? 'selected' : ''}}" data-type="other" bindtap="selectEventType"><image src="/images/icons/star.png" mode="aspectFit" />其他</view>
+      </view>
       <input class="add-input" placeholder="例如：飞墨尔本" bindinput="onEventTitle" value="{{newEventTitle}}" />
       <picker mode="date" bindchange="onEventDate">
         <view class="date-picker">{{newEventDate || '选择日期'}}</view>
@@ -28,9 +33,65 @@
 
   <!-- Tab 2：海运清单表格 -->
   <view class="tab-content" wx:if="{{currentTab === 'shipping'}}">
+    <view class="supply-card">
+      <view class="supply-tabs">
+        <view class="supply-tab {{supplyTab === 'suggestions' ? 'selected' : ''}}" data-tab="suggestions" bindtap="switchSupplyTab">补给建议</view>
+        <view class="supply-tab {{supplyTab === 'ranking' ? 'selected' : ''}}" data-tab="ranking" bindtap="switchSupplyTab">TOP5 排行榜</view>
+      </view>
+
+      <view wx:if="{{supplyTab === 'suggestions'}}" class="supply-panel">
+        <view class="suggestion-compose">
+          <input class="suggestion-input" value="{{suggestionInput}}" bindinput="onSuggestionInput" placeholder="想补充什么物品？" maxlength="80" confirm-type="done" />
+          <button class="suggestion-add" bindtap="addSuggestion">添加</button>
+        </view>
+
+        <view wx:if="{{supplyLoading}}" class="supply-empty">正在加载补给建议…</view>
+        <view wx:elif="{{suggestions.length === 0}}" class="supply-empty">还没有补给建议，添加第一条吧。</view>
+        <view wx:else class="suggestion-list">
+          <view class="suggestion-row" wx:for="{{suggestions}}" wx:key="_id">
+            <image class="suggestion-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
+            <view class="suggestion-main">
+              <text class="suggestion-name">{{item.text}}</text>
+              <view class="suggestion-byline"><text>{{item.nickName}}</text><text wx:if="{{item.isMine}}" class="mine-label">我提交的</text></view>
+            </view>
+            <view class="suggestion-vote-area">
+              <button class="vote-button {{item.hasVoted ? 'voted' : ''}}" disabled="{{item.hasVoted}}" data-id="{{item._id}}" bindtap="voteSuggestion">{{item.hasVoted ? '已投票' : '投票'}}</button>
+              <text class="vote-count">{{item.voteCount}} 票</text>
+              <image wx:if="{{item.isMine}}" class="suggestion-delete" src="/images/icons/trash.png" mode="aspectFit" data-id="{{item._id}}" bindtap="deleteSuggestion" />
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{supplyTab === 'ranking'}}" class="supply-panel ranking-panel">
+        <view wx:if="{{rankedSuggestions.length === 0}}" class="supply-empty">还没有排行榜，先添加并投票吧。</view>
+        <block wx:else>
+          <view wx:if="{{podiumSuggestions.length > 0}}" class="podium">
+            <view wx:for="{{podiumSuggestions}}" wx:key="_id" class="podium-column rank-{{item.rank}}">
+              <image class="podium-sticker" src="/images/icons/avatar.png" mode="aspectFit" />
+              <image class="podium-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
+              <text class="podium-nickname">{{item.nickName}}</text>
+              <text class="podium-item-name">{{item.text}}</text>
+              <text class="podium-votes">{{item.voteCount}} 票</text>
+              <view class="podium-step"><text>{{item.rank}}</text></view>
+            </view>
+          </view>
+          <view class="lower-rank-list" wx:if="{{lowerRankSuggestions.length > 0}}">
+            <view class="lower-rank-row" wx:for="{{lowerRankSuggestions}}" wx:key="_id">
+              <text class="lower-rank-number">{{item.rank}}</text>
+              <image class="lower-rank-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
+              <view class="lower-rank-main"><text class="lower-rank-name">{{item.nickName}}</text><text class="lower-rank-item">{{item.text}}</text></view>
+              <text class="lower-rank-votes">{{item.voteCount}} 票</text>
+            </view>
+          </view>
+        </block>
+      </view>
+    </view>
+
+    <!-- 👇 提单表格容器（支持横向滚动） -->
     <scroll-view class="table-scroll" scroll-x="true">
       <view class="manifest-table">
-
+        
         <!-- 表头 -->
         <view class="table-header">
           <view class="th col-check">打包</view>
@@ -45,49 +106,60 @@
 
         <!-- 数据行 -->
         <view class="table-row {{item.done ? 'row-done' : ''}}" wx:for="{{shippingList}}" wx:key="_id">
+          <!-- 1. 勾选 -->
           <view class="td col-check" bindtap="toggleShip" data-id="{{item._id}}">
-            <view class="check-box">
-              <text wx:if="{{item.done}}">✔</text>
-            </view>
+            <view class="check-box"><text wx:if="{{item.done}}">✔</text></view>
           </view>
-
+          
+          <!-- 2. 类别 (点击编辑) -->
           <view class="td col-category" bindtap="editCell" data-id="{{item._id}}" data-field="category" data-val="{{item.category}}">
             <text>{{item.category || '点击填写'}}</text>
           </view>
-
+          
+          <!-- 3. 名称 -->
           <view class="td col-name" bindtap="editCell" data-id="{{item._id}}" data-field="name" data-val="{{item.name}}">
             <text>{{item.name || '点击填写'}}</text>
           </view>
-
+          
+          <!-- 4. 件数 -->
           <view class="td col-count" bindtap="editCell" data-id="{{item._id}}" data-field="count" data-val="{{item.count}}">
             <text>{{item.count || '1'}}</text>
           </view>
-
+          
+          <!-- 5. 预计送达日期 -->
           <view class="td col-date">
             <picker mode="date" value="{{item.date}}" bindchange="editDate" data-id="{{item._id}}">
               <view class="date-cell">{{item.date || '选日期'}}</view>
             </picker>
           </view>
-
+          
+          <!-- 6. 地址 -->
           <view class="td col-address" bindtap="editCell" data-id="{{item._id}}" data-field="address" data-val="{{item.address}}">
             <text>{{item.address || '点击填写'}}</text>
           </view>
-
+          
+          <!-- 7. 编辑人（自动填充，只读展示） -->
           <view class="td col-editor">
             <text class="editor-text">{{item.nickName}}</text>
           </view>
 
+          <!-- 8. 删除 -->
           <view class="td col-action" bindtap="deleteShipping" data-id="{{item._id}}">
+            <image class="trash-icon" src="/images/icons/trash.png" mode="aspectFit" />
             <text class="del-btn">删除</text>
           </view>
         </view>
+
       </view>
     </scroll-view>
 
+    <!-- 提示文案 -->
     <view class="empty-tip" wx:if="{{shippingList.length === 0}}">清单空空如也，点下方按钮添加~</view>
 
+    <!-- 👇 新增物品按钮 -->
     <view class="add-shipping-wrapper">
       <button class="add-shipping-btn" bindtap="addShippingRow">➕ 新增物品提单</button>
     </view>
+
   </view>
 </view>

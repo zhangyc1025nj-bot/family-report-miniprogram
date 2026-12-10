@@ -8,18 +8,21 @@ page { background:#f0e6d0; color:#3d2b1f; font-family:'Cinzel','EB Garamond',Geo
 .post-time,.comment-time { color:#9b886a; font-size:22rpx; }
 .post-title { display:block; color:#8b1a1a; font-size:36rpx; font-weight:600; margin-bottom:16rpx; }
 .post-content { white-space:pre-wrap; font-size:30rpx; line-height:1.8; }
-.location { display:inline-block; margin-top:20rpx; padding:8rpx 14rpx; border:1px dashed #8b1a1a; color:#8b1a1a; font-size:25rpx; }
+.location { display:inline-flex; align-items:center; margin-top:20rpx; padding:8rpx 14rpx; border:1px dashed #8b1a1a; color:#8b1a1a; font-size:25rpx; }
+.inline-icon { display:inline-block; width:27rpx; height:27rpx; margin-right:8rpx; vertical-align:middle; }
 .image-list { margin-top:20rpx; }
 .image-list image { display:block; width:100%; margin-bottom:14rpx; border:2rpx solid #3d2b1f; padding:4rpx; box-sizing:border-box; }
 .like-row { display:flex; align-items:center; justify-content:center; gap:12rpx; margin-top:24rpx; padding:16rpx; border-top:2rpx double #3d2b1f; color:#8b1a1a; font-size:28rpx; }
+.like-heart-icon { width:32rpx; height:32rpx; opacity:.45; }
+.like-heart-icon.liked { opacity:1; }
 .comments-section { padding:28rpx 0; }
-.section-title { padding-bottom:12rpx; margin-bottom:20rpx; border-bottom:2rpx dashed #c9a74e; color:#8b1a1a; font-size:32rpx; font-weight:600; }
+.section-title { display:flex; align-items:center; gap:8rpx; padding-bottom:12rpx; margin-bottom:20rpx; border-bottom:2rpx dashed #c9a74e; color:#8b1a1a; font-size:32rpx; font-weight:600; }
 .comment-row { display:flex; padding:18rpx 0; border-bottom:1px dashed #c9a74e; }
 .comment-avatar { width:54rpx; height:54rpx; font-size:25rpx; }
 .comment-main { flex:1; min-width:0; }
 .comment-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8rpx; }
 .comment-text { font-size:27rpx; line-height:1.6; white-space:pre-wrap; }
-.delete-comment { color:#8b1a1a; font-size:30rpx; }
+.delete-comment { display:inline-block; width:28rpx; height:28rpx; margin-left:8rpx; vertical-align:middle; }
 .empty-comments { padding:32rpx 0; text-align:center; color:#9b886a; font-size:25rpx; }
 .comment-bar { position:fixed; left:0; right:0; bottom:0; display:flex; align-items:center; gap:16rpx; padding:16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom)); border-top:2rpx solid #3d2b1f; background:#f0e6d0; }
 .comment-input { flex:1; min-width:0; padding:14rpx 8rpx; border-bottom:1px solid #3d2b1f; font-size:27rpx; }
