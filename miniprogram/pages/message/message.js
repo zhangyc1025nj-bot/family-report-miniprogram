@@ -1,5 +1,3 @@
-const db = wx.cloud.database()
-
 Page({
   data: {
     messages: []
@@ -11,59 +9,25 @@ Page({
 
   loadMessages: function () {
     wx.showLoading({ title: '加载中...' })
-
-    const myName = wx.getStorageSync('myNickName') || ''
-    
-    // 我们用 Promise.all 同时拉取「评论」和「报备」
-    Promise.all([
-      db.collection('comments').orderBy('createTime', 'desc').get(),
-      db.collection('reports').orderBy('createTime', 'desc').get()
-    ]).then(([commentRes, reportRes]) => {
+    wx.cloud.callFunction({
+      name: 'messageCenter',
+      data: { action: 'loadAndMarkRead' }
+    }).then(res => {
       wx.hideLoading()
-      
-      let msgList = []
-
-      // 1. 处理留言消息（排除自己发的）
-      commentRes.data.forEach(item => {
-        if (item.nickName !== myName) {
-          msgList.push({
-            _id: item._id,
-            reportId: item.reportId,
-            nickName: item.nickName,
-            actionType: 'comment',
-            content: item.content,
-            createTime: item.createTime,
-            timeText: this.formatTime(item.createTime)
-          })
-        }
-      })
-
-      // 2. 处理点赞消息（只要这条报备是你发的，且点赞数大于0，就生成一条点赞消息）
-      reportRes.data.forEach(item => {
-        if (item.nickName === myName && item.likes > 0) {
-          msgList.push({
-            _id: item._id + '_like', // 伪造一个唯一ID
-            reportId: item._id,
-            nickName: '家人', // 因为没存是谁点的，统称家人
-            actionType: 'like',
-            content: '觉得很赞', // 赞没有文字内容
-            createTime: item.createTime, // 暂用报备时间代替点赞时间
-            timeText: this.formatTime(item.createTime)
-          })
-        }
-      })
-
-      // 3. 按时间倒序排列所有消息
-      msgList.sort((a, b) => {
-        return new Date(b.createTime).getTime() - new Date(a.createTime).getTime()
-      })
-
-      // 4. 为了页面干净，我们只显示最近的 20 条
-      this.setData({ messages: msgList.slice(0, 20) })
-      
+      if (!res.result || !res.result.success) {
+        throw new Error((res.result && res.result.message) || '读取互动消息失败')
+      }
+      const messages = (res.result.messages || []).map(item => Object.assign({}, item, {
+        timeText: item.timeText || this.formatTime(item.createTime),
+        actionText: item.actionType === 'like'
+          ? (item.targetType === 'post' ? '点赞了你的分享' : '点赞了你的报备')
+          : (item.targetType === 'post' ? '评论了你的分享' : '给你留言了')
+      }))
+      this.setData({ messages: messages.slice(0, 20) })
     }).catch(err => {
       wx.hideLoading()
-      console.error(err)
+      console.error('加载互动消息失败：', err)
+      wx.showToast({ title: '消息加载失败', icon: 'none' })
     })
   },
 
@@ -75,11 +39,13 @@ Page({
     if (diff < 60) return '刚刚'
     if (diff < 3600) return Math.floor(diff / 60) + '分钟前'
     if (diff < 86400) return Math.floor(diff / 3600) + '小时前'
-    return `${d.getMonth()+1}月${d.getDate()}日`
+    return `${d.getMonth() + 1}月${d.getDate()}日`
   },
 
-  goToDetail: function(e) {
-    const id = e.currentTarget.dataset.id
-    wx.navigateTo({ url: `/pages/detail/detail?id=${id}` })
+  goToDetail: function (e) {
+    const { id, targetType } = e.currentTarget.dataset
+    if (!id) return
+    const page = targetType === 'post' ? 'post-detail' : 'detail'
+    wx.navigateTo({ url: `/pages/${page}/${page}?id=${encodeURIComponent(id)}` })
   }
 })

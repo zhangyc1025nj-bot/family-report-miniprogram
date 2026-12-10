@@ -1,4 +1,5 @@
 const db = wx.cloud.database()
+const { createLikeNotice } = require('../../utils/interaction')
 
 Page({
   data: {
@@ -59,8 +60,12 @@ Page({
     db.collection('comments').add({
       data: {
         postId: this.data.postId,
+        targetId: this.data.postId,
+        targetType: 'post',
+        recipientOpenid: this.data.post._openid || '',
         content,
         nickName: this.data.nickName,
+        isRead: false,
         createTime: db.serverDate()
       }
     }).then(() => {
@@ -104,6 +109,8 @@ Page({
 
     db.collection('posts').doc(postId).update({
       data: { likes: db.command.inc(isLiked ? 1 : -1) }
+    }).then(() => {
+      if (isLiked) createLikeNotice('post', postId, post._openid)
     }).catch(err => console.error('更新帖子点赞失败：', err))
   },
 

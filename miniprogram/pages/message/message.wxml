@@ -5,12 +5,12 @@
   </view>
 
   <view class="msg-list" wx:if="{{messages.length > 0}}">
-    <view class="msg-card" wx:for="{{messages}}" wx:key="_id" bindtap="goToDetail" data-id="{{item.reportId}}">
+    <view class="msg-card" wx:for="{{messages}}" wx:key="_id" bindtap="goToDetail" data-id="{{item.targetId}}" data-target-type="{{item.targetType}}">
       <view class="avatar">{{item.nickName[0]}}</view>
       <view class="msg-content">
         <view class="msg-top">
           <text class="msg-name">{{item.nickName}}</text>
-          <text class="msg-action">{{item.actionType === 'like' ? '点赞了你的报备' : '给你留言了'}}</text>
+          <text class="msg-action">{{item.actionText}}</text>
           <text class="msg-time">{{item.timeText}}</text>
         </view>
         <view class="msg-text" wx:if="{{item.actionType === 'comment'}}">"{{item.content}}"</view>

@@ -1,0 +1,9 @@
+{
+  "name": "messageCenter",
+  "version": "1.0.0",
+  "description": "家庭互动消息未读数与已读处理",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "latest"
+  }
+}

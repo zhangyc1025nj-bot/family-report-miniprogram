@@ -100,13 +100,20 @@ page {
 
 .red-dot {
   position: absolute;
-  top: -5rpx;
-  right: -5rpx;
-  width: 16rpx;
-  height: 16rpx;
+  top: -14rpx;
+  right: -15rpx;
+  min-width: 30rpx;
+  height: 30rpx;
+  padding: 0 6rpx;
+  box-sizing: border-box;
   border: 2rpx solid #fffaf0;
-  border-radius: 50%;
+  border-radius: 18rpx;
   background: #b34f43;
+  color: #fffaf0;
+  font-size: 19rpx;
+  line-height: 26rpx;
+  font-weight: 700;
+  text-align: center;
 }
 
 .time-zones {

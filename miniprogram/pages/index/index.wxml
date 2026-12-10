@@ -13,7 +13,7 @@
 
       <view class="msg-icon-wrapper" bindtap="goToMessage">
         <image class="msg-icon" src="/images/icons/mail.png" mode="aspectFit" />
-        <view class="red-dot" wx:if="{{hasUnread}}"></view>
+        <text class="red-dot" wx:if="{{unreadCount > 0}}">{{unreadCount > 99 ? '99+' : unreadCount}}</text>
       </view>
     </view>
 

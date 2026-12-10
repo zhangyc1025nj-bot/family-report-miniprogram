@@ -1,4 +1,5 @@
 const db = wx.cloud.database()
+const { createLikeNotice } = require('../../utils/interaction')
 
 Page({
   data: {
@@ -9,7 +10,7 @@ Page({
     cnTime: '',
     myTime: '',
     timer: null,
-    hasUnread: false,
+    unreadCount: 0,
     weather: null,
     posts: [],
     activeShareIndex: 0,
@@ -40,6 +41,7 @@ Page({
   },
 
   onShow: function () {
+    this._homeVisible = true
     const savedDate = wx.getStorageSync('homeSelectedDate')
     const selectedDate = savedDate || this.data.selectedDate || this.formatDateKey(new Date())
     const refreshForDate = () => {
@@ -58,7 +60,7 @@ Page({
       refreshForDate()
     }
     this.updateTime()
-    this.checkUnread()
+    this.startUnreadWatchers()
     this.getWeather() // 每次回到首页刷新天气，确保切换时区后能立马更新
   },
 
@@ -90,9 +92,16 @@ Page({
   },
 
   onUnload: function () {
+    this._homeVisible = false
     if (this.data.timer) {
       clearInterval(this.data.timer)
     }
+    this.closeUnreadWatchers()
+  },
+
+  onHide: function () {
+    this._homeVisible = false
+    this.closeUnreadWatchers()
   },
 
   onPullDownRefresh: function () {
@@ -229,21 +238,64 @@ Page({
 
     db.collection('posts').doc(id).update({
       data: { likes: db.command.inc(isLiked ? 1 : -1) }
+    }).then(() => {
+      if (isLiked) createLikeNotice('post', id, posts[index]._openid)
     }).catch(err => console.error('更新帖子点赞失败：', err))
   },
 
-  checkUnread: function () {
-    const myName = wx.getStorageSync('myNickName') || ''
-    const lastReadTime = wx.getStorageSync('lastReadMessageTime') || 0
-
-    db.collection('comments').orderBy('createTime', 'desc').get().then(res => {
-      const hasNew = res.data.some(item => {
-        if (item.nickName === myName) return false;
-        if (lastReadTime === 0) return true;
-        return new Date(item.createTime).getTime() > lastReadTime;
+  checkUnread: function (openid) {
+    const requestId = (this._unreadRequestId || 0) + 1
+    this._unreadRequestId = requestId
+    const resolveOpenid = openid
+      ? Promise.resolve(openid)
+      : wx.cloud.callFunction({ name: 'getUserOpenId' }).then(res => res.result && res.result.openid)
+    resolveOpenid.then(currentOpenid => {
+      if (!currentOpenid) {
+        if (requestId === this._unreadRequestId) this.setData({ unreadCount: 0 })
+        return
+      }
+      return wx.cloud.callFunction({ name: 'messageCenter', data: { action: 'unreadCount' } }).then(res => {
+        if (requestId !== this._unreadRequestId) return
+        const count = Number(res.result && res.result.unreadCount) || 0
+        this.setData({ unreadCount: count })
       })
-      this.setData({ hasUnread: hasNew })
-    }).catch(err => { console.log('检查未读失败', err) })
+    }).catch(err => {
+      console.error('读取未读互动消息失败：', err)
+      if (requestId === this._unreadRequestId) this.setData({ unreadCount: 0 })
+    })
+  },
+
+  startUnreadWatchers: function () {
+    this.closeUnreadWatchers()
+    wx.cloud.callFunction({ name: 'getUserOpenId' }).then(res => {
+      if (!this._homeVisible) return
+      const openid = res.result && res.result.openid
+      if (!openid) return
+      this.checkUnread(openid)
+      if (typeof db.collection('comments').where({ recipientOpenid: openid, isRead: false }).watch === 'function') {
+        this._commentUnreadWatcher = db.collection('comments').where({ recipientOpenid: openid, isRead: false }).watch({
+          onChange: () => this.checkUnread(openid),
+          onError: err => console.warn('评论未读监听不可用：', err)
+        })
+      }
+      if (typeof db.collection('message_likes').where({ recipientOpenid: openid, isRead: false }).watch === 'function') {
+        this._likeUnreadWatcher = db.collection('message_likes').where({ recipientOpenid: openid, isRead: false }).watch({
+          onChange: () => this.checkUnread(openid),
+          onError: err => console.warn('点赞未读监听不可用：', err)
+        })
+      }
+    }).catch(err => console.error('开启互动消息监听失败：', err))
+  },
+
+  closeUnreadWatchers: function () {
+    if (this._commentUnreadWatcher) {
+      this._commentUnreadWatcher.close()
+      this._commentUnreadWatcher = null
+    }
+    if (this._likeUnreadWatcher) {
+      this._likeUnreadWatcher.close()
+      this._likeUnreadWatcher = null
+    }
   },
 
   updateTime: function () {
@@ -350,6 +402,8 @@ Page({
 
     db.collection('reports').doc(id).update({
       data: { likes: db.command.inc(newIsLiked ? 1 : -1) }
+    }).then(() => {
+      if (newIsLiked) createLikeNotice('report', id, allReports[index]._openid)
     }).catch(err => { console.error(err) })
   },
 
