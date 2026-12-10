@@ -15,6 +15,18 @@
 
   <!-- 状态 2：已经是家庭成员 -->
   <block wx:if="{{myFamilyId}}">
+    <scroll-view class="family-avatar-strip" scroll-x="true" show-scrollbar="false">
+      <view class="avatar-strip-inner">
+        <view class="family-avatar-item {{selectedMemberOpenid === item.openid ? 'selected' : ''}}" wx:for="{{members}}" wx:key="openid" data-openid="{{item.openid}}" bindtap="onAvatarTap" bindtouchstart="onAvatarTouchStart" bindtouchmove="onAvatarTouchMove" bindtouchend="onAvatarTouchEnd" bindtouchcancel="onAvatarTouchEnd">
+          <view class="avatar-ring">
+            <image class="family-avatar-image" src="{{item.avatarUrl}}" mode="aspectFill" />
+          </view>
+          <text class="family-avatar-name">{{item.name}}</text>
+          <text class="family-avatar-me" wx:if="{{item.openid === myOpenid}}">我</text>
+        </view>
+      </view>
+    </scroll-view>
+
     <!-- 显示邀请码 -->
     <view class="invite-banner">
       <view class="invite-left">
@@ -24,19 +36,58 @@
       <text class="invite-tip">发给家人即可加入</text>
     </view>
 
-    <view class="member-list">
-      <view class="member-card" wx:for="{{members}}" wx:key="openid">
-        <view class="avatar">{{item.name[0]}}</view>
-        <view class="info">
-          <text class="name">{{item.name}}</text>
-          <text class="count">已绑定</text>
+    <view class="hot-board">
+      <view class="hot-board-heading">
+        <view>
+          <text class="hot-board-title">热搜榜</text>
+          <text class="hot-board-caption" wx:if="{{hotTab === 'weekly'}}">本周 {{hotWeekLabel}}</text>
+          <text class="hot-board-caption" wx:else>今天发布的报备与分享</text>
         </view>
-        <view class="urge-btn" catchtap="urgeMember" data-name="{{item.name}}">
-          <text>⏰ 催一催</text>
+        <text class="hot-board-note">点赞 + 评论</text>
+      </view>
+
+      <view class="hot-tabs">
+        <view class="hot-tab {{hotTab === 'daily' ? 'active' : ''}}" data-tab="daily" bindtap="switchHotTab">每日热搜</view>
+        <view class="hot-tab {{hotTab === 'weekly' ? 'active' : ''}}" data-tab="weekly" bindtap="switchHotTab">每周热搜</view>
+      </view>
+
+      <view wx:if="{{hotLoading}}" class="hot-empty">正在整理热度…</view>
+      <view wx:elif="{{hotEntries.length === 0}}" class="hot-empty">暂无热搜</view>
+      <block wx:else>
+        <view class="hot-podium-list">
+          <view class="hot-podium-card rank-{{item.rank}}" wx:for="{{hotPodium}}" wx:key="hotKey" bindtap="openHotReport" data-id="{{item._id}}" data-kind="{{item.kind}}">
+            <view class="hot-rank-badge">{{item.rank}}</view>
+            <view class="hot-entry-main">
+              <text class="hot-author">{{item.kindText}} · {{item.nickName || '家人'}} · {{item.timeText}}</text>
+              <text class="hot-summary">{{item.summary}}</text>
+            </view>
+            <view class="hot-score"><text class="hot-score-number">{{item.hot}}</text><text class="hot-score-label">热度</text></view>
+          </view>
         </view>
+
+        <view class="hot-rest-list" wx:if="{{hotRest.length > 0}}">
+          <view class="hot-rest-row" wx:for="{{hotRest}}" wx:key="hotKey" bindtap="openHotReport" data-id="{{item._id}}" data-kind="{{item.kind}}">
+            <text class="hot-rest-rank">{{item.rank}}</text>
+            <view class="hot-rest-main"><text class="hot-rest-summary">{{item.summary}}</text><text class="hot-rest-author">{{item.kindText}} · {{item.nickName || '家人'}} · {{item.timeText}}</text></view>
+            <text class="hot-rest-score">{{item.hot}} 热度</text>
+          </view>
+        </view>
+      </block>
+    </view>
+
+  </block>
+
+  <view class="popup-mask" wx:if="{{showUrgePopup}}" catchtap="closeUrgePopup">
+    <view class="urge-popup" catchtap="noop">
+      <text class="urge-popup-title">催一催</text>
+      <text class="urge-popup-message">是否要催他报备？</text>
+      <text class="urge-popup-name">{{urgeTarget.name}}</text>
+      <view class="popup-btns">
+        <button class="popup-btn cancel" bindtap="closeUrgePopup">取消</button>
+        <button class="popup-btn confirm" bindtap="sendUrge">是</button>
       </view>
     </view>
-  </block>
+  </view>
 
   <!-- 弹窗：输入邀请码 -->
   <view class="popup-mask" wx:if="{{showJoinPopup}}">

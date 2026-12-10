@@ -3,59 +3,111 @@ const db = wx.cloud.database()
 Page({
   data: {
     nickName: '',
-    reports: []
+    openid: '',
+    avatarUrl: '',
+    activities: [],
+    loading: true
   },
 
   onLoad: function (options) {
-    if (options.name) {
-      this.setData({ nickName: options.name })
-      this.loadMemberReports(options.name)
+    const decodeOption = function (value) {
+      if (!value) return ''
+      try {
+        return decodeURIComponent(value)
+      } catch (err) {
+        return value
+      }
     }
+    const nickName = decodeOption(options.name) || '家人'
+    const openid = decodeOption(options.openid)
+    const avatarUrl = decodeOption(options.avatarUrl)
+    this.setData({ nickName, openid, avatarUrl: avatarUrl || '/images/icons/avatar.png' })
+    wx.setNavigationBarTitle({ title: nickName })
+    this.loadMemberActivities(openid, nickName)
   },
 
-  loadMemberReports: function (name) {
-    wx.showLoading({ title: '加载中...' })
-    
-    // 去数据库里只查这个名字发的动态
-    db.collection('reports')
-      .where({ nickName: name })
-      .orderBy('createTime', 'desc')
-      .get()
-      .then(res => {
-        wx.hideLoading()
-        const typeMap = { status: '状态', trip: '行程', mood: '心情' }
-        const list = res.data.map(item => {
-          return {
-            ...item,
-            typeText: typeMap[item.type] || '报备',
-            timeText: this.formatTime(item.createTime)
-          }
-        })
-        this.setData({ reports: list })
+  loadMemberActivities: function (openid, nickName) {
+    wx.showLoading({ title: '加载动态...' })
+    const loadByMember = (collectionName) => {
+      const queries = []
+      if (openid) queries.push(db.collection(collectionName).where({ _openid: openid }).limit(100).get())
+      // 兼容旧数据；带有不同 OpenID 的同名记录会在合并时排除。
+      if (nickName) queries.push(db.collection(collectionName).where({ nickName }).limit(100).get())
+      if (!queries.length) return Promise.resolve([])
+      return Promise.all(queries).then(results => {
+        const records = []
+        const seen = {}
+        results.forEach(result => (result.data || []).forEach(item => {
+          if (openid && item._openid && item._openid !== openid) return
+          const key = item._id || `${item.nickName}_${item.createTime}_${item.content}`
+          if (seen[key]) return
+          seen[key] = true
+          records.push(item)
+        }))
+        return records
       })
-      .catch(err => {
-        wx.hideLoading()
-        console.error(err)
-      })
-  },
+    }
 
-  formatTime: function (date) {
-    if (!date) return ''
-    const d = new Date(date)
-    const now = new Date()
-    const diff = Math.floor((now - d) / 1000)
-    if (diff < 60) return '刚刚'
-    if (diff < 3600) return Math.floor(diff / 60) + '分钟前'
-    if (diff < 86400) return Math.floor(diff / 3600) + '小时前'
-    const month = d.getMonth() + 1
-    const day = d.getDate()
-    return `${month}月${day}日`
-  },
-
-  goToDetail: function(e) {
-    const id = e.currentTarget.dataset.id
-    wx.navigateTo({
-      url: `/pages/detail/detail?id=${id}`
+    Promise.all([loadByMember('reports'), loadByMember('posts')]).then(([reports, posts]) => {
+      const reportTypeMap = { status: '状态', trip: '行程', mood: '心情' }
+      const activities = reports.map(item => Object.assign({}, item, {
+        kind: 'report',
+        typeText: reportTypeMap[item.type] || '报备',
+        locationText: item.location || '',
+        timeText: this.formatTime(item.createTime),
+        sortTime: this.toTimestamp(item.createTime)
+      })).concat(posts.map(item => Object.assign({}, item, {
+        kind: 'post',
+        typeText: '帖子',
+        locationText: item.locationName || '',
+        timeText: this.formatTime(item.createTime),
+        sortTime: this.toTimestamp(item.createTime)
+      })))
+      activities.sort((a, b) => b.sortTime - a.sortTime)
+      this.setData({ activities, loading: false })
+      wx.hideLoading()
+    }).catch(err => {
+      console.error('加载家人动态失败：', err)
+      this.setData({ activities: [], loading: false })
+      wx.hideLoading()
+      wx.showToast({ title: '动态加载失败', icon: 'none' })
     })
+  },
+
+  toTimestamp: function (value) {
+    if (!value) return 0
+    const date = value instanceof Date ? value : new Date(value)
+    const time = date.getTime()
+    return isNaN(time) ? 0 : time
+  },
+
+  formatTime: function (value) {
+    if (!value) return ''
+    const date = value instanceof Date ? value : new Date(value)
+    if (isNaN(date.getTime())) return ''
+    const month = date.getMonth() + 1
+    const day = date.getDate()
+    const hour = `${date.getHours()}`.padStart(2, '0')
+    const minute = `${date.getMinutes()}`.padStart(2, '0')
+    return `${month}月${day}日 ${hour}:${minute}`
+  },
+
+  openActivity: function (e) {
+    const { id, kind } = e.currentTarget.dataset
+    if (!id) return
+    const page = kind === 'post' ? 'post-detail' : 'detail'
+    wx.navigateTo({ url: `/pages/${page}/${page}?id=${encodeURIComponent(id)}` })
+  },
+
+  previewImage: function (e) {
+    const urls = e.currentTarget.dataset.urls || []
+    const current = e.currentTarget.dataset.current
+    if (urls.length) wx.previewImage({ current, urls })
+  },
+
+  openLocation: function (e) {
+    const { latitude, longitude, name } = e.currentTarget.dataset
+    if (!latitude || !longitude) return
+    wx.openLocation({ latitude: Number(latitude), longitude: Number(longitude), name: name || '位置' })
   }
 })
