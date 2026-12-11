@@ -17,16 +17,43 @@
       </view>
     </view>
 
-    <view class="time-zones">
-      <text>{{myZoneName}} {{myTime}}</text>
-      <text class="divider">✦</text>
-      <text>南京 {{cnTime}}</text>
+    <view class="city-weather-panel">
+      <view class="city-weather-row">
+        <view class="weather-column">
+          <view class="weather-card-top"><text class="city-card-nick">{{ownCityCard.nickName || '我'}}</text></view>
+          <text class="city-card-name">{{ownCityCard.cityName || '未设置城市'}}</text>
+          <view class="weather-card-footer">
+            <text class="city-card-time">{{ownCityCard.localTime || '--:--'}}</text>
+            <view class="city-weather-line" wx:if="{{ownCityCard.weather}}"><text class="weather-symbol">{{ownCityCard.weather.symbol}}</text><text>{{ownCityCard.weather.temp}}°</text></view>
+            <text class="weather-unavailable" wx:else>设置城市以查看天气</text>
+          </view>
+        </view>
+
+        <view class="weather-column family-weather-column" wx:if="{{showFamilyCityPicker}}">
+          <view class="weather-card-top">
+            <text class="city-card-nick">{{familyCityCard.nickName}}</text>
+            <picker mode="selector" range="{{familyCityOptions}}" range-key="pickerLabel" bindchange="onFamilyCityChange">
+              <view class="city-picker-trigger"><text>切换</text><text class="city-picker-arrow">⌄</text></view>
+            </picker>
+          </view>
+          <text class="city-card-name">{{familyCityCard.cityName}}</text>
+          <view class="weather-card-footer">
+            <text class="city-card-time">{{familyCityCard.localTime}}</text>
+            <view class="city-weather-line" wx:if="{{familyCityCard.weather}}"><text class="weather-symbol">{{familyCityCard.weather.symbol}}</text><text>{{familyCityCard.weather.temp}}°</text></view>
+            <text class="weather-unavailable" wx:else>天气暂不可用</text>
+          </view>
+        </view>
+        <view class="weather-column family-weather-column family-same-zone" wx:elif="{{hasFamily}}">
+          <view class="weather-card-top"><text class="city-card-nick">家人</text></view>
+          <text class="same-zone-message">{{familyNoTimezoneDifference ? '家人与你时区相同' : '家人尚未设置城市'}}</text>
+        </view>
+      </view>
+      <view class="family-empty-inline" wx:if="{{noFamilyCity}}">家人时区 · 加入家庭后可查看</view>
     </view>
 
-    <view class="weather-bar" wx:if="{{weather}}">
-      <text class="w-item">{{weather.my.icon}} {{weather.my.city}} {{weather.my.temp}}°C</text>
-      <text class="w-divider">/</text>
-      <text class="w-item">{{weather.home.icon}} {{weather.home.city}} {{weather.home.temp}}°C</text>
+    <view class="home-search">
+      <view class="search-glass" bindtap="submitSearch" aria-label="搜索"></view>
+      <input class="home-search-input" value="{{searchKeyword}}" placeholder="搜索报备、分享内容..." confirm-type="search" bindinput="onSearchInput" bindconfirm="submitSearch" />
     </view>
   </view>
 

@@ -7,11 +7,14 @@
     "pages/calendar/calendar",
     "pages/family/family",
     "pages/member/member",
+    "pages/profile-edit/profile-edit",
+    "pages/settings/settings",
     "pages/message/message",
     "pages/guide/guide",
     "pages/events/events",
     "pages/post/post",
-    "pages/post-detail/post-detail"
+    "pages/post-detail/post-detail",
+    "pages/search/search"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F5EFDF",

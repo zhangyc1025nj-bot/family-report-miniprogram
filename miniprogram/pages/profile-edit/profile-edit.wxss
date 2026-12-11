@@ -1,0 +1,15 @@
+page { background: #f3ecd9; color: #40382f; }
+.page-wrap { padding: 30rpx; }
+.profile-form { overflow: hidden; padding: 0 24rpx; border: 2rpx solid #385b45; border-radius: 26rpx; background: #fffaf0; box-shadow: 0 5rpx 0 #d4b85e; }
+.avatar-row, .field-row { display: flex; align-items: center; min-height: 132rpx; border-bottom: 1rpx solid #e9dfca; }
+.avatar-row { min-height: 156rpx; }
+.avatar { width: 104rpx; height: 104rpx; margin-right: 22rpx; border: 3rpx solid #d4b85e; border-radius: 50%; background: #efe5ca; }
+.avatar-placeholder { display: flex; align-items: center; justify-content: center; color: #a6483e; font-size: 44rpx; font-weight: 700; }
+.avatar-copy { display: flex; flex: 1; flex-direction: column; gap: 8rpx; }
+.field-title { color: #40382f; font-size: 29rpx; font-weight: 600; }
+.field-hint { color: #8a806d; font-size: 22rpx; }
+.arrow { color: #c7a747; font-size: 40rpx; }
+.field-row { gap: 24rpx; border-bottom: 0; }
+.nickname-input { flex: 1; height: 74rpx; padding: 0 20rpx; border: 1rpx solid #ded2b6; border-radius: 18rpx; background: #fffdf8; font-size: 27rpx; }
+.save-button { margin-top: 36rpx; height: 88rpx; border-radius: 22rpx; background: #385b45; color: #fffaf0; font-size: 30rpx; line-height: 88rpx; }
+.save-button::after { border: 0; }

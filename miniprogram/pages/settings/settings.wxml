@@ -1,0 +1,56 @@
+<view class="settings-page">
+  <view class="settings-card">
+    <view class="section-title">家庭管理</view>
+    <view wx:if="{{familyLoading}}" class="hint">正在读取家庭状态…</view>
+    <view wx:elif="{{familyId}}" class="family-state">
+      <view class="family-state-top"><text class="family-state-title">已加入家庭</text><text class="family-count">{{familyMemberCount}} 位成员</text></view>
+      <view class="invite-code-card" bindtap="copyInviteCode">
+        <view><text class="invite-label">家庭邀请码</text><text class="invite-code">{{familyInviteCode || '暂不可用'}}</text></view>
+        <text class="copy-label">点击复制</text>
+      </view>
+      <text class="family-hint">家人可在【我的 → 设置】输入邀请码加入。</text>
+    </view>
+    <view wx:elif="{{familyLoadError}}" class="family-actions">
+      <text class="family-hint">暂时无法确认家庭状态。为避免重复创建或加入，请先重新读取。</text>
+      <button class="family-primary" bindtap="retryLoadFamilyManagement">重新读取家庭状态</button>
+    </view>
+    <view wx:elif="{{familyDataIssue}}" class="family-actions">
+      <text class="family-hint">找到了你的家庭成员记录，但它缺少家庭编号。可以重新读取尝试自动修复；若仍失败，可用家庭邀请码修复关联。</text>
+      <button class="family-primary" bindtap="retryLoadFamilyManagement">重新读取家庭状态</button>
+      <view class="join-row">
+        <input class="join-input" type="number" maxlength="6" placeholder="输入6位家庭邀请码以修复" value="{{joinCode}}" bindinput="onJoinCodeInput" />
+        <button class="family-secondary" loading="{{familyBusy}}" disabled="{{familyBusy}}" bindtap="joinFamily">修复</button>
+      </view>
+      <button class="family-secondary" loading="{{familyBusy}}" disabled="{{familyBusy}}" bindtap="createFamily">创建新家庭并修复</button>
+    </view>
+    <view wx:elif="{{myOpenid}}" class="family-actions">
+      <text class="family-hint">当前账号还没有加入家庭。一个账号当前只能加入一个家庭。</text>
+      <button class="family-primary" loading="{{familyBusy}}" disabled="{{familyBusy}}" bindtap="createFamily">创建新家庭</button>
+      <view class="join-row">
+        <input class="join-input" type="number" maxlength="6" placeholder="输入6位家庭邀请码" value="{{joinCode}}" bindinput="onJoinCodeInput" />
+        <button class="family-secondary" loading="{{familyBusy}}" disabled="{{familyBusy}}" bindtap="joinFamily">加入</button>
+      </view>
+    </view>
+    <view class="section-divider"></view>
+
+    <view class="section-title">城市</view>
+    <view class="current-city">我的城市 <text>{{cityProfile ? cityProfile.cityName : '未设置'}}</text></view>
+    <view class="city-search-row">
+      <input class="city-input" placeholder="输入城市名，如 Tokyo" value="{{cityKeyword}}" bindinput="onCityKeywordInput" confirm-type="search" bindconfirm="searchCities" />
+      <button class="city-button" loading="{{citySearching}}" bindtap="searchCities">搜索</button>
+    </view>
+    <view wx:if="{{citySearching}}" class="hint">正在搜索城市…</view>
+    <view wx:if="{{cityResults.length}}" class="city-results">
+      <view class="city-result" wx:for="{{cityResults}}" wx:key="id" data-index="{{index}}" bindtap="selectCity">
+        <text class="result-name">{{item.cityName}}</text><text class="result-meta">{{item.region}} · {{item.timeZone}}</text>
+      </view>
+    </view>
+
+    <view class="section-title section-spaced">提醒设置</view>
+    <view class="setting-row"><text>提醒备注</text><input class="note-input" placeholder="如：记得给家人发个动态哦" value="{{customNote}}" bindinput="saveNote" /></view>
+    <view class="setting-row"><text>提醒时间</text><text class="fixed-time">每日 22:00</text></view>
+    <view class="setting-row no-border"><text>每日报备提醒</text><button class="subscribe-button" bindtap="subscribeMsg">{{reminderPending ? '已授权一次' : '授权下一次'}}</button></view>
+    <view class="hint reminder-hint">每天 22:00 检查一次提醒。{{settingsSaving ? '正在保存设置…' : (reminderPending ? '已授权下一次提醒；发送后需要再次授权。' : '每次授权只发送一条提醒。')}}</view>
+  </view>
+  <view class="footnote">城市用于首页时区与天气展示。提醒时间固定为每天 22:00。</view>
+</view>

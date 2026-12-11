@@ -1,55 +1,20 @@
 <view class="mine-container">
-  <view class="profile-card">
-    <view class="avatar-big">{{nickName ? nickName[0] : '家'}}</view>
+  <view class="profile-card" bindtap="goToProfile">
+    <image wx:if="{{avatarUrl && avatarUrl !== '/images/icons/avatar.png'}}" class="avatar-big" src="{{avatarUrl}}" mode="aspectFill" />
+    <view wx:else class="avatar-big avatar-placeholder">{{nickName ? nickName[0] : '家'}}</view>
     <view class="profile-info">
       <text class="name-big">{{nickName || '未设置昵称'}}</text>
-      <text class="desc">点击下方可修改你的专属称呼</text>
+      <text class="desc">点击编辑个人资料</text>
     </view>
+    <text class="entry-arrow">›</text>
   </view>
 
-  <view class="my-report-entry" bindtap="goToMyReports">
-    <text class="entry-text">📝 我的报备记录</text>
-    <text class="entry-arrow">></text>
-  </view>
-
-  <view class="setting-list">
-    <view class="setting-item">
-      <text class="label">我的称呼</text>
-      <input class="input-val" placeholder="如：老妈" value="{{nickName}}" bindinput="saveNickName" />
+  <view class="menu-card">
+    <view class="menu-item" bindtap="goToMyReports">
+      <text class="menu-icon">📝</text><text class="menu-label">我的报备记录</text><text class="menu-arrow">›</text>
     </view>
-
-    <view class="setting-item">
-      <text class="label">我的时区</text>
-      <picker bindchange="changeTimeZone" value="{{timeZoneIndex}}" range="{{timeZones}}">
-        <view class="picker-val">{{timeZones[timeZoneIndex]}} ></view>
-      </picker>
+    <view class="menu-item" bindtap="goToSettings">
+      <text class="menu-icon">⚙</text><text class="menu-label">设置</text><text class="menu-arrow">›</text>
     </view>
-
-    <view class="setting-item">
-      <text class="label">提醒备注</text>
-      <input class="input-val" placeholder="如：记得吃药" value="{{customNote}}" bindinput="saveNote" />
-    </view>
-
-    <view class="setting-item">
-      <text class="label">提醒时间</text>
-      <picker mode="time" value="{{remindTime}}" bindchange="changeTime">
-        <view class="picker-val">{{remindTime}} ></view>
-      </picker>
-    </view>
-
-    <view class="setting-item">
-      <text class="label">每日报备提醒</text>
-      <button class="sub-btn" bindtap="subscribeMsg">开启提醒</button>
-    </view>
-
-    <!-- 👇 这里加了 bindtap 跳转事件 -->
-    <view class="setting-item no-border" bindtap="goToGuide">
-      <text class="label">关于与使用指南</text>
-      <text class="value">v1.0 家庭专属版 ></text>
-    </view>
-  </view>
-
-  <view class="tips">
-    <text>提示：设置好偏好后，点击“开启提醒”授权即可生效</text>
   </view>
 </view>

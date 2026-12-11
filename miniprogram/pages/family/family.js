@@ -1,13 +1,14 @@
 const db = wx.cloud.database()
+const { resolveFamilyMembership } = require('../../utils/family')
 
 Page({
   data: {
     members: [],
     myOpenid: '',
     myFamilyId: '', // 当前家庭ID
-    inviteCode: '', // 生成或输入的邀请码
-    showJoinPopup: false, // 控制输入邀请码弹窗
-    inputCode: '',
+    familyLoading: true,
+    familyLoadError: false,
+    familyDataIssue: false,
     selectedMemberOpenid: '',
     showUrgePopup: false,
     urgeTarget: null,
@@ -22,7 +23,17 @@ Page({
   },
 
   onShow: function () {
+    const cachedOpenid = wx.getStorageSync('myFamilyOpenid') || ''
+    const cachedFamilyId = wx.getStorageSync('myFamilyId') || ''
+    if (this._familyLoadComplete && this.data.myOpenid && (this.data.myFamilyId || '') === cachedFamilyId && (!cachedFamilyId || this.data.myOpenid === cachedOpenid)) {
+      if (this.data.myFamilyId) this.scheduleHotRefresh()
+      return
+    }
     this.getOpenidAndLoad()
+  },
+
+  onPullDownRefresh: function () {
+    this.getOpenidAndLoad(true).then(() => wx.stopPullDownRefresh()).catch(() => wx.stopPullDownRefresh())
   },
 
   onHide: function () {
@@ -33,191 +44,90 @@ Page({
     this.clearHotRefreshTimer()
   },
 
-  getOpenidAndLoad: function () {
-    wx.showLoading({ title: '加载中...' })
-    wx.cloud.callFunction({
+  getOpenidAndLoad: function (silent) {
+    this._familyLoadComplete = false
+    this.setData(silent
+      ? { familyLoadError: false }
+      : { familyLoading: true, familyLoadError: false, myFamilyId: '', members: [] })
+    if (!silent) wx.showLoading({ title: '加载中...' })
+    return wx.cloud.callFunction({
       name: 'getUserOpenId'
     }).then(res => {
-      const openid = res.result.openid
+      const openid = res.result && res.result.openid
+      if (!openid) throw new Error('没有获取到当前用户')
       this.setData({ myOpenid: openid })
-      this.loadMyFamily(openid)
+      return this.loadMyFamily(openid, silent)
     }).catch(err => {
-      wx.hideLoading()
+      if (!silent) wx.hideLoading()
       console.error(err)
+      this.setData({ familyLoading: false, familyLoadError: true })
+      throw err
     })
   },
 
   // 查看自己是否已经在一个家庭里
-  loadMyFamily: function(openid) {
+  loadMyFamily: function(openid, silent) {
     // 去 family_members 表里找自己
-    db.collection('family_members').where({ openid: openid }).get().then(res => {
-      if (res.data.length > 0) {
-        // 已经加入了某个家庭
-        const cachedFamilyId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
-        const matchedMember = cachedFamilyId ? res.data.find(item => item.familyId === cachedFamilyId) : null
-        const familyId = (matchedMember || res.data[0]).familyId
+    const cachedFamilyId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
+    return resolveFamilyMembership(db, openid, cachedFamilyId).then(result => {
+      const familyId = result.familyId
+      if (familyId) {
         wx.setStorageSync('myFamilyId', familyId)
         wx.setStorageSync('myFamilyOpenid', openid)
-        this.setData({ myFamilyId: familyId, inviteCode: '' })
-        this.loadInviteCode(familyId)
-        this.loadMembers(familyId)
+        this.setData({ myFamilyId: familyId, familyLoading: false, familyLoadError: false, familyDataIssue: false })
+        this._familyLoadComplete = true
+        return this.loadMembers(familyId, silent)
+      } else if (result.orphanRows && result.orphanRows.length) {
+        this.setData({ familyLoading: false, familyLoadError: false, familyDataIssue: true, myFamilyId: '' })
+        this._familyLoadComplete = true
+        if (!silent) wx.hideLoading()
       } else {
         // 还没加入任何家庭
         wx.removeStorageSync('myFamilyId')
         wx.removeStorageSync('myFamilyOpenid')
-        this.setData({ myFamilyId: '', inviteCode: '' })
-        wx.hideLoading()
+        this.setData({ myFamilyId: '', familyLoading: false, familyLoadError: false, familyDataIssue: false })
+        this._familyLoadComplete = true
+        if (!silent) wx.hideLoading()
       }
+    }).catch(err => {
+      if (!silent) wx.hideLoading()
+      console.error('读取家庭成员状态失败：', err)
+      this.setData({ familyLoading: false, familyLoadError: true, familyDataIssue: false, myFamilyId: '' })
+      throw err
     })
   },
 
-  loadMembers: function (familyId) {
+  loadMembers: function (familyId, silent) {
     // 只读取同一个家庭ID下的成员
-    db.collection('family_members').where({ familyId: familyId }).get().then(res => {
-      wx.hideLoading()
-      const members = (res.data || []).map(item => Object.assign({}, item, {
+    return db.collection('family_members').where({ familyId: familyId }).get().then(res => {
+      if (!silent) wx.hideLoading()
+      const normalized = (res.data || []).map(item => Object.assign({}, item, {
         avatarUrl: item.avatarUrl || '/images/icons/avatar.png',
         relationship: item.relationship || '家庭成员',
         name: item.name || '家人'
       }))
+      const memberMap = {}
+      normalized.forEach(item => {
+        const key = item.openid || `row_${item._id}`
+        const current = memberMap[key]
+        if (!current || (!current.familyId && item.familyId)) memberMap[key] = item
+      })
+      const members = Object.keys(memberMap).map(key => memberMap[key])
       this.setData({ members })
       this.loadHotSearch(familyId, members)
     }).catch(err => {
-      wx.hideLoading()
+      if (!silent) wx.hideLoading()
       console.error(err)
+      this.setData({ familyLoadError: true, familyLoading: false })
     })
   },
 
-  // 每次重新进入家庭页都从云数据库读取邀请码，避免停留在“查看中…”
-  loadInviteCode: function (familyId) {
-    db.collection('families').where({ familyId: familyId }).get().then(res => {
-      const family = res.data && res.data[0]
-      this.setData({ inviteCode: family && family.inviteCode ? String(family.inviteCode) : '' })
-    }).catch(err => {
-      console.error('读取家庭邀请码失败：', err)
-      this.setData({ inviteCode: '' })
-    })
+  retryLoadFamily: function () {
+    this.getOpenidAndLoad()
   },
 
-  // 👇 新增：作为管理员，创建新家庭并生成邀请码
-  createFamily: function () {
-    const myName = wx.getStorageSync('myNickName')
-    if (!myName) {
-      wx.showToast({ title: '请先在“我的”设置称呼', icon: 'none' })
-      return
-    }
-
-    wx.showLoading({ title: '创建家庭中...' })
-    
-    // 生成一个随机的 6 位邀请码
-    const newInviteCode = Math.floor(100000 + Math.random() * 900000).toString()
-    // 用时间戳作为唯一的家庭ID
-    const newFamilyId = 'fam_' + Date.now()
-
-    // 1. 存入 families 表
-    db.collection('families').add({
-      data: {
-        familyId: newFamilyId,
-        inviteCode: newInviteCode,
-        creator: this.data.myOpenid,
-        createTime: db.serverDate()
-      }
-    }).then(() => {
-      // 2. 把自己作为第一个成员存入 family_members
-      return db.collection('family_members').add({
-        data: {
-          familyId: newFamilyId,
-          openid: this.data.myOpenid,
-          name: myName,
-          avatarUrl: wx.getStorageSync('myAvatarUrl') || '/images/icons/avatar.png',
-          relationship: '家庭成员',
-          joinTime: db.serverDate()
-        }
-      })
-    }).then(() => {
-      wx.hideLoading()
-      this.setData({ 
-        myFamilyId: newFamilyId,
-        inviteCode: newInviteCode 
-      })
-      wx.setStorageSync('myFamilyId', newFamilyId)
-      wx.setStorageSync('myFamilyOpenid', this.data.myOpenid)
-      this.loadMembers(newFamilyId)
-      wx.showModal({
-        title: '家庭创建成功',
-        content: '把邀请码发给家人，他们输入后即可加入。',
-        showCancel: false
-      })
-    }).catch(err => {
-      wx.hideLoading()
-      wx.showModal({ title: '创建失败', content: JSON.stringify(err), showCancel: false })
-    })
-  },
-
-  // 👇 新增：作为家人，输入邀请码加入
-  joinFamilyWithCode: function () {
-    const code = this.data.inputCode.trim()
-    const myName = wx.getStorageSync('myNickName') || '未命名家人'
-    
-    if (code.length !== 6) {
-      wx.showToast({ title: '请输入6位邀请码', icon: 'none' })
-      return
-    }
-
-    wx.showLoading({ title: '验证中...' })
-    
-    // 去 families 表里查这个邀请码存不存在
-    db.collection('families').where({ inviteCode: code }).get().then(res => {
-      if (res.data.length === 0) {
-        wx.hideLoading()
-        wx.showToast({ title: '邀请码错误', icon: 'none' })
-        return
-      }
-      
-      const targetFamilyId = res.data[0].familyId
-      
-      // 把自己存进 family_members
-      return db.collection('family_members').add({
-        data: {
-          familyId: targetFamilyId,
-          openid: this.data.myOpenid,
-          name: myName,
-          avatarUrl: wx.getStorageSync('myAvatarUrl') || '/images/icons/avatar.png',
-          relationship: '家庭成员',
-          joinTime: db.serverDate()
-        }
-      }).then(() => {
-        wx.hideLoading()
-        this.setData({ 
-          showJoinPopup: false, 
-          inputCode: '', 
-          myFamilyId: targetFamilyId 
-        })
-        wx.setStorageSync('myFamilyId', targetFamilyId)
-        wx.setStorageSync('myFamilyOpenid', this.data.myOpenid)
-        this.loadInviteCode(targetFamilyId)
-        this.loadMembers(targetFamilyId)
-        wx.showToast({ title: '加入成功', icon: 'success' })
-      })
-    }).catch(err => {
-      wx.hideLoading()
-      wx.showModal({ title: '加入失败', content: JSON.stringify(err), showCancel: false })
-    })
-  },
-
-  // 打开弹窗
-  openJoinPopup: function () {
-    this.setData({ showJoinPopup: true })
-  },
-
-  // 关闭弹窗
-  closeJoinPopup: function () {
-    this.setData({ showJoinPopup: false, inputCode: '' })
-  },
-
-  // 绑定输入
-  onCodeInput: function(e) {
-    this.setData({ inputCode: e.detail.value })
+  goToFamilySettings: function () {
+    wx.navigateTo({ url: '/pages/settings/settings?section=family' })
   },
 
   switchHotTab: function (e) {

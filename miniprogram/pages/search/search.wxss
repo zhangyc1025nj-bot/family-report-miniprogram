@@ -1,0 +1,20 @@
+page { min-height: 100%; background: #f5efdf; color: #40382f; }
+.search-page { box-sizing: border-box; min-height: 100vh; padding: 28rpx 30rpx 60rpx; }
+.query-card { padding: 22rpx 24rpx; margin-bottom: 28rpx; border: 2rpx solid #d4b85e; border-radius: 22rpx 28rpx 21rpx 26rpx; background: #fffaf0; box-shadow: 0 5rpx 0 #e2ce83; }
+.query-label { margin-bottom: 8rpx; color: #897e68; font-size: 21rpx; }
+.query-text { color: #40382f; font-size: 28rpx; font-weight: 700; word-break: break-all; }
+.result-section { margin-bottom: 30rpx; }
+.section-heading { display: flex; align-items: baseline; justify-content: space-between; padding: 0 3rpx 12rpx; margin-bottom: 14rpx; border-bottom: 2rpx dashed #d4b85e; }
+.section-title { color: #40382f; font-size: 31rpx; font-weight: 700; }
+.section-count { color: #8b806c; font-size: 20rpx; }
+.result-card { padding: 22rpx 23rpx 18rpx; margin-bottom: 16rpx; border: 2rpx solid #d4b85e; border-radius: 22rpx 27rpx 20rpx 25rpx; background: #fffaf1; box-shadow: 0 4rpx 0 #e0ce86; }
+.report-result { border-color: #496b53; }
+.result-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12rpx; }
+.result-author { color: #40382f; font-size: 24rpx; font-weight: 700; }
+.result-time { color: #897e68; font-size: 20rpx; }
+.result-title { display: block; margin: 0 0 7rpx; color: #40382f; font-size: 27rpx; font-weight: 700; }
+.result-summary { color: #51483d; font-size: 24rpx; line-height: 1.55; word-break: break-word; }
+.result-meta { display: flex; flex-wrap: wrap; gap: 14rpx; padding-top: 12rpx; margin-top: 12rpx; border-top: 1rpx dashed #ded1ae; color: #827862; font-size: 19rpx; }
+.section-empty { padding: 27rpx 16rpx; border: 1rpx dashed #d4bd6d; border-radius: 17rpx 21rpx 18rpx 20rpx; background: #fffaf0; color: #8b806c; font-size: 22rpx; text-align: center; }
+.state-message { padding: 42rpx 20rpx; color: #817966; font-size: 24rpx; text-align: center; }
+.empty-state { margin-top: 20rpx; border: 1rpx dashed #d4bd6d; border-radius: 20rpx; background: #fffaf0; }

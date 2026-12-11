@@ -4,37 +4,14 @@
     <view class="create-post-entry" bindtap="goToPost">＋</view>
   </view>
 
-  <view class="nickname-area">
-    <text class="nickname-label">我是：</text>
-    <input class="nickname-input" placeholder="填你的称呼" value="{{nickName}}" bindinput="onNicknameInput" />
-  </view>
-
-  <view class="quick-area">
-    <view class="quick-btn" bindtap="quickReport" data-text="我下课啦">🎓 下课啦</view>
-    <view class="quick-btn" bindtap="quickReport" data-text="我到家了">🏠 到家了</view>
-    <view class="quick-btn" bindtap="quickReport" data-text="我准备睡了，一切安好">🌙 睡觉了</view>
-    <view class="quick-btn" bindtap="quickReport" data-text="我在吃饭">🍚 吃饭了</view>
-    <view class="quick-btn" bindtap="quickReport" data-text="一切平安，勿念">❤️ 报平安</view>
-  </view>
-
   <view class="type-select">
     <view class="type-item {{selectedType === item.value ? 'active' : ''}}" wx:for="{{types}}" wx:key="value" bindtap="selectType" data-type="{{item.value}}">
-      <image wx:if="{{item.iconPath}}" class="type-icon-image" src="{{item.iconPath}}" mode="aspectFit" />
-      <text wx:else class="type-icon">{{item.icon}}</text>
       <text class="type-label">{{item.label}}</text>
     </view>
   </view>
 
   <view class="input-area">
-    <!-- 👇 新增：@家人快捷区 -->
-    <view class="at-family-area">
-      <text class="at-label">@家人：</text>
-      <view class="at-btn" bindtap="insertAt" data-name="老妈">老妈</view>
-      <view class="at-btn" bindtap="insertAt" data-name="老爸">老爸</view>
-      <view class="at-btn" bindtap="insertAt" data-name="所有人">所有人</view>
-    </view>
-
-    <textarea class="textarea" placeholder="想对家人说什么..." maxlength="200" value="{{content}}" bindinput="onInput" bindblur="onTextareaBlur" />
+    <textarea class="textarea" placeholder="想对家人说什么（输入 @ 可提及家人）" maxlength="200" value="{{content}}" cursor="{{cursor}}" bindinput="onInput" bindblur="onTextareaBlur" />
     
     <view class="location-area" bindtap="chooseLocation">
       <image class="location-icon" src="/images/icons/map-pinned.png" mode="aspectFit" />
@@ -55,4 +32,23 @@
   </view>
 
   <button class="btn-publish" bindtap="submit">{{editId ? '保存修改' : '发布报备'}}</button>
+
+  <view wx:if="{{showMentionPicker}}" class="mention-mask" bindtap="closeMentionPicker">
+    <view class="mention-panel" catchtap="noop">
+      <view class="mention-panel-header">
+        <text>选择要提及的家人</text>
+        <text class="mention-close" catchtap="closeMentionPicker">×</text>
+      </view>
+      <view wx:if="{{mentionMembersLoading}}" class="mention-empty">正在加载家人…</view>
+      <view wx:elif="{{!mentionMembers.length}}" class="mention-empty">还没有可提及的家庭成员</view>
+      <view wx:elif="{{!filteredMentionMembers.length}}" class="mention-empty">没有匹配的家人</view>
+      <scroll-view wx:else class="mention-list" scroll-y>
+        <view class="mention-member" wx:for="{{filteredMentionMembers}}" wx:key="openid" data-index="{{index}}" catchtap="selectMention">
+          <image class="mention-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <text class="mention-name">{{item.nickName}}</text>
+          <text class="mention-add">提及</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
 </view>

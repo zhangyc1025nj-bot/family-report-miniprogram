@@ -3,12 +3,12 @@
     <image class="avatar-big" src="{{avatarUrl}}" mode="aspectFill" />
     <view class="profile-info">
       <text class="name-big">{{nickName}}</text>
-      <text class="desc">Ta 分享过 {{activities.length}} 条家庭动态</text>
+      <text class="desc">{{summaryText}}</text>
     </view>
   </view>
 
   <view class="timeline-heading">
-    <text class="timeline-title">Ta 的动态</text>
+    <text class="timeline-title">{{activityHeading}}</text>
     <text class="timeline-note">按时间排列</text>
   </view>
 
@@ -33,5 +33,5 @@
       <view class="activity-open">点开查看详情</view>
     </view>
   </view>
-  <view wx:else class="empty">Ta 还没有发布过报备或帖子。</view>
+  <view wx:else class="empty">{{emptyText}}</view>
 </view>

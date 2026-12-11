@@ -2,16 +2,17 @@ page { background: #f0e6d0; font-family: 'Cinzel', 'EB Garamond', Georgia, 'Song
 .events-container { padding: 32rpx; }
 
 /* Tab 样式 */
-.tabs { display: flex; border-bottom: 2rpx solid #3d2b1f; margin-bottom: 32rpx; }
-.tab-item { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20rpx 0; font-size: 32rpx; font-weight: 600; color: #a89279; }
-.tab-item.active { color: #8b1a1a; border-bottom: 6rpx solid #8b1a1a; }
-.tab-title-icon { width: 32rpx; height: 32rpx; margin-left: 8rpx; }
+.tabs { display: flex; border-bottom: 1rpx solid #ded2b6; margin-bottom: 32rpx; }
+.tabs .tab-item { flex: 1; display: flex; align-items: center; justify-content: center; gap: 9rpx; text-align: center; padding: 18rpx 4rpx; font-size: 29rpx; font-weight: 600; background: transparent !important; border: 0 !important; border-bottom: 4rpx solid transparent !important; border-radius: 0 !important; color: #827967 !important; white-space: nowrap; }
+.tabs .tab-item.active { color: #385b45 !important; background: transparent !important; border-bottom: 4rpx solid #385b45 !important; }
+.tab-title-icon { flex: none; width: 30rpx; height: 30rpx; margin: 0; }
+.event-main-tab-icon { width: 27rpx; height: 27rpx; }
 
 /* 事件列表样式（保持原样） */
 .list-card { display: flex; justify-content: space-between; align-items: center; padding: 24rpx; border: 2rpx solid #3d2b1f; outline: 1px solid #c9a74e; outline-offset: -6rpx; margin-bottom: 24rpx; }
 .event-info { display: flex; flex-direction: column; gap: 8rpx; }
 .event-title-row { display: flex; align-items: center; gap: 10rpx; }
-.event-type-icon { width: 36rpx; height: 36rpx; flex: none; }
+.event-type-icon { width: 34rpx; height: 34rpx; flex: none; }
 .event-type-label { color: #897d69; font-size: 22rpx; }
 .title { font-size: 34rpx; font-weight: 600; color: #8b1a1a; }
 .date { font-size: 24rpx; color: #3d2b1f; font-family: Georgia, serif; }
@@ -21,7 +22,7 @@ page { background: #f0e6d0; font-family: 'Cinzel', 'EB Garamond', Georgia, 'Song
 .event-type-tabs { display: flex; gap: 14rpx; }
 .event-type-option { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10rpx; height: 68rpx; border: 1rpx solid #d4b85e; border-radius: 18rpx 22rpx 16rpx 20rpx; background: #fffaf0; color: #756b5d; font-size: 25rpx; }
 .event-type-option image { width: 34rpx; height: 34rpx; }
-.event-type-option.selected { border-color: #385b45; background: #385b45; color: #fffaf0; }
+.event-type-option.selected { border-color: #385b45; background: #eef1e8; color: #385b45; }
 .add-input { border: 1px solid #3d2b1f; background: #f0e6d0; height: 80rpx; padding: 0 20rpx; font-size: 28rpx; }
 .date-picker { border: 1px solid #3d2b1f; background: #f0e6d0; height: 80rpx; line-height: 80rpx; padding: 0 20rpx; font-size: 28rpx; text-align: center; color: #8b1a1a; }
 .add-btn { background: #8b1a1a; color: #f0e6d0; border-radius: 0; height: 80rpx; line-height: 80rpx; font-size: 30rpx; font-weight: 600; border: none; }

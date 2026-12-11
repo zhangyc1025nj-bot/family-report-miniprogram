@@ -1,8 +1,8 @@
 <view class="events-container">
   <!-- 顶部分类 Tab -->
   <view class="tabs">
-    <view class="tab-item {{currentTab === 'event' ? 'active' : ''}}" bindtap="switchTab" data-tab="event">重要事件</view>
-    <view class="tab-item {{currentTab === 'shipping' ? 'active' : ''}}" bindtap="switchTab" data-tab="shipping"><text>海运提单清单</text><image class="tab-title-icon" src="/images/icons/layout-list.png" mode="aspectFit" /></view>
+    <view class="tab-item {{currentTab === 'event' ? 'active' : ''}}" bindtap="switchTab" data-tab="event"><image class="tab-title-icon event-main-tab-icon" src="/images/icons/star.png" mode="aspectFit" /><text>重要事件</text></view>
+    <view class="tab-item {{currentTab === 'shipping' ? 'active' : ''}}" bindtap="switchTab" data-tab="shipping"><image class="tab-title-icon" src="/images/icons/layout-list.png" mode="aspectFit" /><text>海运提单清单</text></view>
   </view>
 
   <!-- Tab 1：重要事件 -->

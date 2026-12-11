@@ -3,29 +3,31 @@ const db = wx.cloud.database()
 Page({
   data: {
     types: [
-      { value: 'status', label: '状态', icon: '🟢' },
-      { value: 'trip', label: '行程', icon: '✈️', iconPath: '/images/icons/plane-takeoff.png' },
-      { value: 'mood', label: '心情', icon: '😊' }
+      { value: 'status', label: '状态' },
+      { value: 'trip', label: '行程' },
+      { value: 'mood', label: '心情' }
     ],
     selectedType: 'status',
     content: '',
-    nickName: '',
+    cursor: -1,
     images: [],
     locationName: '',
     latitude: 0,
     longitude: 0,
+    showMentionPicker: false,
+    mentionQuery: '',
+    mentionMembers: [],
+    filteredMentionMembers: [],
+    mentionRanges: [],
+    mentionMembersLoading: false,
     editId: '',
     submitting: false
-  },
-
-  onLoad: function () {
-    const savedName = wx.getStorageSync('myNickName')
-    if (savedName) this.setData({ nickName: savedName })
   },
 
   // 注意：从地图或相册返回也会触发 onShow。
   // 这里只恢复编辑数据，不能在普通情况下清空表单。
   onShow: function () {
+    this.loadMentionMembers()
     const editData = wx.getStorageSync('edit_report_temp')
     if (editData && editData.id) {
       this.setData({
@@ -35,15 +37,12 @@ Page({
         locationName: editData.location || '',
         latitude: editData.latitude || 0,
         longitude: editData.longitude || 0,
-        images: editData.images || []
+        images: editData.images || [],
+        mentionRanges: editData.mentions || []
       })
       wx.setNavigationBarTitle({ title: '修改报备' })
       wx.removeStorageSync('edit_report_temp')
     }
-  },
-
-  onNicknameInput: function (e) {
-    this.setData({ nickName: e.detail.value })
   },
 
   selectType: function (e) {
@@ -54,27 +53,106 @@ Page({
     wx.navigateTo({ url: '/pages/post/post' })
   },
 
-  onInput: function (e) {
-    this.setData({ content: e.detail.value })
+  loadMentionMembers: function () {
+    if (this.data.mentionMembersLoading) return
+    this.setData({ mentionMembersLoading: true })
+    wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openidRes => {
+      const openid = openidRes.result && openidRes.result.openid
+      if (!openid) throw new Error('没有获取到当前用户')
+      return db.collection('family_members').where({ openid }).get().then(ownRes => {
+        const cachedFamilyId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
+        const ownMember = (ownRes.data || []).find(item => cachedFamilyId && item.familyId === cachedFamilyId) || (ownRes.data || [])[0]
+        if (!ownMember || !ownMember.familyId) return { openid, members: [] }
+        return db.collection('family_members').where({ familyId: ownMember.familyId }).get().then(memberRes => ({
+          openid,
+          members: (memberRes.data || []).map(member => ({
+            openid: member.openid,
+            nickName: member.openid === openid ? (wx.getStorageSync('myNickName') || member.name || '我') : (member.name || member.nickName || '家人'),
+            avatarUrl: member.avatarUrl || '/images/icons/avatar.png'
+          })).filter(member => !!member.openid)
+        }))
+      })
+    }).then(result => {
+      const filtered = this.filterMentionMembers(result.members, this.data.mentionQuery)
+      this.setData({ mentionMembers: result.members, filteredMentionMembers: filtered, mentionMembersLoading: false })
+    }).catch(err => {
+      console.error('读取@家人列表失败：', err)
+      this.setData({ mentionMembers: [], filteredMentionMembers: [], mentionMembersLoading: false })
+    })
   },
+
+  filterMentionMembers: function (members, query) {
+    const value = String(query || '').trim().toLowerCase()
+    if (!value) return members || []
+    return (members || []).filter(member => String(member.nickName || '').toLowerCase().includes(value))
+  },
+
+  onInput: function (e) {
+    const value = e.detail.value || ''
+    const oldValue = this.data.content || ''
+    const ranges = this.reconcileMentionRanges(oldValue, value, this.data.mentionRanges || [])
+    const cursor = typeof e.detail.cursor === 'number' && e.detail.cursor >= 0 ? e.detail.cursor : value.length
+    const beforeCursor = value.slice(0, cursor)
+    const atIndex = beforeCursor.lastIndexOf('@')
+    const query = atIndex >= 0 ? beforeCursor.slice(atIndex + 1) : ''
+    const canMention = atIndex >= 0 && !/[\s@]/.test(query)
+    const showMentionPicker = !!canMention
+    const nextQuery = showMentionPicker ? query : ''
+    this.setData({
+      content: value,
+      cursor,
+      mentionRanges: ranges,
+      showMentionPicker,
+      mentionQuery: nextQuery,
+      filteredMentionMembers: this.filterMentionMembers(this.data.mentionMembers, nextQuery)
+    })
+    if (showMentionPicker && !this.data.mentionMembers.length && !this.data.mentionMembersLoading) this.loadMentionMembers()
+  },
+
+  reconcileMentionRanges: function (oldValue, newValue, ranges) {
+    let prefix = 0
+    while (prefix < oldValue.length && prefix < newValue.length && oldValue[prefix] === newValue[prefix]) prefix++
+    let suffix = 0
+    while (suffix < oldValue.length - prefix && suffix < newValue.length - prefix && oldValue[oldValue.length - 1 - suffix] === newValue[newValue.length - 1 - suffix]) suffix++
+    const oldEnd = oldValue.length - suffix
+    const delta = (newValue.length - suffix) - oldEnd
+    return (ranges || []).reduce((result, range) => {
+      if (range.end <= prefix) result.push(range)
+      else if (range.start >= oldEnd) result.push(Object.assign({}, range, { start: range.start + delta, end: range.end + delta }))
+      return result
+    }, [])
+  },
+
+  selectMention: function (e) {
+    const member = this.data.filteredMentionMembers[Number(e.currentTarget.dataset.index)]
+    if (!member) return
+    const content = this.data.content || ''
+    const cursor = typeof this.data.cursor === 'number' ? this.data.cursor : content.length
+    const atIndex = content.slice(0, cursor).lastIndexOf('@')
+    if (atIndex < 0) return
+    const label = '@' + member.nickName
+    const nextContent = content.slice(0, atIndex) + label + ' ' + content.slice(cursor)
+    const nextRanges = this.reconcileMentionRanges(content, nextContent, this.data.mentionRanges || [])
+    nextRanges.push({ start: atIndex, end: atIndex + label.length, openid: member.openid, nickName: member.nickName })
+    this.setData({
+      content: nextContent,
+      cursor: atIndex + label.length + 1,
+      mentionRanges: nextRanges,
+      showMentionPicker: false,
+      mentionQuery: ''
+    })
+    wx.vibrateShort({ type: 'light' })
+  },
+
+  closeMentionPicker: function () {
+    this.setData({ showMentionPicker: false, mentionQuery: '' })
+  },
+
+  noop: function () {},
 
   // 输入框失焦时再同步一次，避免点地图、相册或按钮时漏掉最后输入的文字。
   onTextareaBlur: function (e) {
     this.setData({ content: e.detail.value || '' })
-  },
-
-  quickReport: function (e) {
-    this.setData({ content: e.currentTarget.dataset.text || '' })
-    wx.vibrateShort()
-  },
-
-  insertAt: function (e) {
-    const name = e.currentTarget.dataset.name
-    let content = this.data.content || ''
-    if (content && !content.endsWith(' ')) content += ' '
-    content += '@' + name + ' '
-    this.setData({ content, cursor: content.length })
-    wx.vibrateShort()
   },
 
   chooseLocation: function () {
@@ -145,7 +223,8 @@ Page({
 
     const selectedType = this.data.selectedType
     const content = (this.data.content || '').trim()
-    const nickName = (this.data.nickName || '').trim()
+    // 发布人称呼统一从“我的”页面保存的信息读取，避免报备页重复维护。
+    const nickName = String(wx.getStorageSync('myNickName') || '').trim()
     const images = this.data.images || []
     const locationName = this.data.locationName || ''
     const latitude = this.data.latitude || 0
@@ -157,7 +236,7 @@ Page({
       return
     }
     if (!nickName) {
-      wx.showToast({ title: '填一下你是谁吧', icon: 'none' })
+      wx.showToast({ title: '请先在“我的”设置称呼', icon: 'none' })
       return
     }
 
@@ -182,7 +261,14 @@ Page({
           location: locationName,
           latitude,
           longitude,
-          images: fileIDs
+          images: fileIDs,
+          mentions: this.data.mentionRanges.map(item => ({
+            start: item.start,
+            end: item.end,
+            openid: item.openid,
+            nickName: item.nickName
+          })),
+          mentionedOpenids: Array.from(new Set(this.data.mentionRanges.map(item => item.openid).filter(Boolean)))
         }
 
         if (editId) {
@@ -195,10 +281,11 @@ Page({
       })
       .then(() => {
         wx.hideLoading()
-        wx.setStorageSync('myNickName', nickName)
         this.setData({
           content: '',
           images: [],
+          mentionRanges: [],
+          showMentionPicker: false,
           locationName: '',
           latitude: 0,
           longitude: 0,

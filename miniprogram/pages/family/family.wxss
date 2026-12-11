@@ -15,16 +15,12 @@ page { background: #f3ecd9; font-family: 'Cinzel', 'EB Garamond', Georgia, 'Song
 .family-avatar-me { position: absolute; top: 2rpx; right: 12rpx; background: #8b1a1a; color: #fffaf0; border: 2rpx solid #f3ecd9; border-radius: 20rpx; padding: 1rpx 10rpx; font-size: 18rpx; }
 
 .not-joined { background: #fffaf0; border: 2rpx solid #385b45; border-radius: 32rpx; box-shadow: 0 6rpx 0 #d4b85e; padding: 60rpx 32rpx; text-align: center; margin-top: 40rpx; }
-.empty-text { font-size: 34rpx; font-weight: 600; color: #8b1a1a; display: block; margin-bottom: 40rpx; }
+.empty-text { font-size: 34rpx; font-weight: 600; color: #8b1a1a; display: block; margin-bottom: 16rpx; }
+.empty-hint { display: block; margin: 0 0 28rpx; color: #8a806d; font-size: 24rpx; line-height: 1.5; }
 .action-btns { display: flex; flex-direction: column; gap: 24rpx; }
 .main-btn { background: #385b45; color: #fffaf0; border-radius: 24rpx; font-size: 30rpx; width: 100%; height: 88rpx; line-height: 88rpx; border: none; font-weight: 600; }
 .sub-btn { background: #fffaf0; color: #385b45; border-radius: 24rpx; font-size: 30rpx; width: 100%; height: 88rpx; line-height: 84rpx; border: 2rpx solid #d4b85e; font-weight: 600; }
 
-.invite-banner { background: #fffaf0; border: 2rpx solid #385b45; border-radius: 30rpx; box-shadow: 0 6rpx 0 #d4b85e; padding: 28rpx 26rpx; display: flex; justify-content: space-between; align-items: center; margin-bottom: 32rpx; }
-.invite-left { display: flex; flex-direction: column; gap: 8rpx; }
-.invite-label { font-size: 24rpx; color: #514638; }
-.invite-code { font-size: 44rpx; font-weight: 700; color: #8b1a1a; font-family: Georgia, serif; letter-spacing: 0.2em; }
-.invite-tip { font-size: 24rpx; color: #c49a36; }
 
 .hot-board { background: #fffaf0; border: 2rpx solid #385b45; border-radius: 30rpx; padding: 26rpx 22rpx 20rpx; box-shadow: 0 6rpx 0 #d4b85e; margin-top: 8rpx; }
 .hot-board-heading { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 4rpx 20rpx; }

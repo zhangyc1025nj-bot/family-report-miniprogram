@@ -4,13 +4,25 @@
     <text class="subtitle">加入同一个家庭，才能互相提醒</text>
   </view>
 
-  <!-- 状态 1：还没加入任何家庭 -->
-  <view class="not-joined" wx:if="{{!myFamilyId && myOpenid}}">
+  <view class="not-joined" wx:if="{{familyLoading}}">
+    <text class="empty-text">正在读取家庭状态</text>
+  </view>
+  <view class="not-joined" wx:elif="{{familyLoadError}}">
+    <text class="empty-text">暂时无法读取家庭状态</text>
+    <text class="empty-hint">请确认网络和云开发连接后重试。</text>
+    <button class="main-btn" bindtap="retryLoadFamily">重新读取</button>
+  </view>
+  <view class="not-joined" wx:elif="{{familyDataIssue}}">
+    <text class="empty-text">家庭成员记录需要修复</text>
+    <text class="empty-hint">数据库找到了你的成员记录，但它缺少家庭编号。若你是家庭创建者，重新读取会尝试自动修复。</text>
+    <button class="main-btn" bindtap="retryLoadFamily">重新读取</button>
+  </view>
+
+  <!-- 状态 1：确认未加入任何家庭 -->
+  <view class="not-joined" wx:elif="{{!myFamilyId && myOpenid}}">
     <text class="empty-text">你还没有加入家庭</text>
-    <view class="action-btns">
-      <button class="main-btn" bindtap="createFamily">创建新家庭</button>
-      <button class="sub-btn" bindtap="openJoinPopup">输入邀请码加入</button>
-    </view>
+    <text class="empty-hint">创建或加入家庭后，这里会显示家人动态。</text>
+    <button class="main-btn" bindtap="goToFamilySettings">前往设置创建或加入</button>
   </view>
 
   <!-- 状态 2：已经是家庭成员 -->
@@ -26,15 +38,6 @@
         </view>
       </view>
     </scroll-view>
-
-    <!-- 显示邀请码 -->
-    <view class="invite-banner">
-      <view class="invite-left">
-        <text class="invite-label">家庭专属邀请码</text>
-        <text class="invite-code">{{inviteCode || '查看中...'}}</text>
-      </view>
-      <text class="invite-tip">发给家人即可加入</text>
-    </view>
 
     <view class="hot-board">
       <view class="hot-board-heading">
@@ -89,15 +92,4 @@
     </view>
   </view>
 
-  <!-- 弹窗：输入邀请码 -->
-  <view class="popup-mask" wx:if="{{showJoinPopup}}">
-    <view class="popup-box">
-      <text class="popup-title">输入家庭邀请码</text>
-      <input class="popup-input" placeholder="请输入6位数字" maxlength="6" type="number" bindinput="onCodeInput" value="{{inputCode}}" />
-      <view class="popup-btns">
-        <button class="popup-btn cancel" bindtap="closeJoinPopup">取消</button>
-        <button class="popup-btn confirm" bindtap="joinFamilyWithCode">确定</button>
-      </view>
-    </view>
-  </view>
 </view>

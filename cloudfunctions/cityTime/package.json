@@ -1,0 +1,9 @@
+{
+  "name": "cityTime",
+  "version": "1.0.0",
+  "description": "全球城市搜索、家庭时区和天气服务",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "latest"
+  }
+}

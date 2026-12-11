@@ -181,7 +181,8 @@ Page({
       location: report.location,
       latitude: report.latitude,
       longitude: report.longitude,
-      images: report.images
+      images: report.images,
+      mentions: report.mentions || []
     })
     wx.switchTab({ url: '/pages/publish/publish' })
   },

@@ -5,6 +5,10 @@ Page({
     nickName: '',
     openid: '',
     avatarUrl: '',
+    reportOnly: false,
+    activityHeading: 'Ta 的动态',
+    summaryText: '',
+    emptyText: 'Ta 还没有发布过报备或帖子。',
     activities: [],
     loading: true
   },
@@ -21,13 +25,21 @@ Page({
     const nickName = decodeOption(options.name) || '家人'
     const openid = decodeOption(options.openid)
     const avatarUrl = decodeOption(options.avatarUrl)
-    this.setData({ nickName, openid, avatarUrl: avatarUrl || '/images/icons/avatar.png' })
+    const reportOnly = options.scope === 'reports'
+    this.setData({
+      nickName,
+      openid,
+      avatarUrl: avatarUrl || '/images/icons/avatar.png',
+      reportOnly,
+      activityHeading: reportOnly ? '报备记录' : 'Ta 的动态',
+      emptyText: reportOnly ? '还没有报备记录。' : 'Ta 还没有发布过报备或帖子。'
+    })
     wx.setNavigationBarTitle({ title: nickName })
-    this.loadMemberActivities(openid, nickName)
+    this.loadMemberActivities(openid, nickName, reportOnly)
   },
 
-  loadMemberActivities: function (openid, nickName) {
-    wx.showLoading({ title: '加载动态...' })
+  loadMemberActivities: function (openid, nickName, reportOnly) {
+    wx.showLoading({ title: reportOnly ? '加载报备...' : '加载动态...' })
     const loadByMember = (collectionName) => {
       const queries = []
       if (openid) queries.push(db.collection(collectionName).where({ _openid: openid }).limit(100).get())
@@ -48,7 +60,8 @@ Page({
       })
     }
 
-    Promise.all([loadByMember('reports'), loadByMember('posts')]).then(([reports, posts]) => {
+    const queries = reportOnly ? [loadByMember('reports'), Promise.resolve([])] : [loadByMember('reports'), loadByMember('posts')]
+    Promise.all(queries).then(([reports, posts]) => {
       const reportTypeMap = { status: '状态', trip: '行程', mood: '心情' }
       const activities = reports.map(item => Object.assign({}, item, {
         kind: 'report',
@@ -64,7 +77,11 @@ Page({
         sortTime: this.toTimestamp(item.createTime)
       })))
       activities.sort((a, b) => b.sortTime - a.sortTime)
-      this.setData({ activities, loading: false })
+      this.setData({
+        activities,
+        loading: false,
+        summaryText: reportOnly ? `共 ${activities.length} 条报备记录` : `Ta 分享过 ${activities.length} 条家庭动态`
+      })
       wx.hideLoading()
     }).catch(err => {
       console.error('加载家人动态失败：', err)

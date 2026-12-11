@@ -6,18 +6,21 @@ Page({
     reports: [],
     allReports: [], 
     currentFilter: 'all', 
-    myZoneName: '墨尔本',
-    cnTime: '',
-    myTime: '',
     timer: null,
     unreadCount: 0,
-    weather: null,
+    ownCityCard: null,
+    familyCityOptions: [],
+    selectedFamilyOpenid: '',
+    familyCityCard: null,
+    familyNoTimezoneDifference: false,
+    noFamilyCity: false,
     posts: [],
     activeShareIndex: 0,
     shareScrollLeft: 0,
     shareCardStridePx: 0,
     selectedDate: '',
     selectedDateLabel: '',
+    searchKeyword: '',
     loadingReports: false,
     loadingPosts: false
   },
@@ -33,11 +36,7 @@ Page({
       shareCardStridePx: systemInfo.windowWidth * 628 / 750
     })
     if (!savedDate) wx.setStorageSync('homeSelectedDate', today)
-    this.updateTime()
-    this.data.timer = setInterval(() => {
-      this.updateTime()
-    }, 1000)
-    this.getWeather()
+    this.data.timer = setInterval(() => this.updateCityTimes(), 30000)
   },
 
   onShow: function () {
@@ -59,36 +58,70 @@ Page({
     } else {
       refreshForDate()
     }
-    this.updateTime()
+    this.updateCityTimes()
+    this.loadCityWeatherData()
     this.startUnreadWatchers()
-    this.getWeather() // 每次回到首页刷新天气，确保切换时区后能立马更新
   },
 
-  // 👇 核心修复：根据时区发送不同的城市参数
-  getWeather: function () {
-    const zoneIndex = wx.getStorageSync('myTimeZoneIndex') || 0
-    // 英文字母对应云函数请求的英文城市名
-    const zones = [
-      { name: '墨尔本', code: 'Melbourne' },
-      { name: '南京', code: 'Nanjing' },
-      { name: '伦敦', code: 'London' },
-      { name: '纽约', code: 'New York' }
-    ]
-    const currentCityCode = zones[zoneIndex].code
+  loadCityWeatherData: function () {
+    const requestId = (this._cityDataRequestId || 0) + 1
+    this._cityDataRequestId = requestId
+    wx.cloud.callFunction({ name: 'cityTime', data: { action: 'getHomeData' } }).then(res => {
+      if (requestId !== this._cityDataRequestId) return
+      if (!res.result || !res.result.success) throw new Error((res.result && res.result.message) || '读取家庭城市失败')
+      const own = res.result.own || null
+      const offset = own ? Number(own.utcOffsetMinutes) : null
+      const family = (res.result.members || []).filter(item => item.openid !== res.result.openid && offset !== null && Number(item.utcOffsetMinutes) !== offset)
+      family.sort((a, b) => Math.abs(Number(b.utcOffsetMinutes) - offset) - Math.abs(Number(a.utcOffsetMinutes) - offset))
+      family.forEach(item => { item.pickerLabel = `${item.nickName} · ${item.cityName}` })
+      const selected = family.find(item => item.openid === this.data.selectedFamilyOpenid) || family[0] || null
+      this.setData({
+        ownCityCard: own ? this.withCityTime(own) : null,
+        familyCityOptions: family,
+        selectedFamilyOpenid: selected ? selected.openid : '',
+        familyCityCard: selected ? this.withCityTime(selected) : null,
+        showFamilyCityPicker: family.length > 0,
+        familyNoTimezoneDifference: !!own && family.length === 0 && res.result.familyCityCount === res.result.familyMemberCount,
+        familyCityUnavailable: !!own && family.length === 0 && res.result.familyCityCount < res.result.familyMemberCount,
+        noFamilyCity: !res.result.familyId
+      }, () => this.loadCityWeatherForCards(requestId))
+    }).catch(err => console.error('读取双时区城市信息失败：', err))
+  },
 
-    wx.cloud.callFunction({
-      name: 'getWeather',
-      data: {
-        myCity: currentCityCode,
-        homeCity: 'Nanjing'
-      }
-    }).then(res => {
-      if (res.result && res.result.success) {
-        this.setData({ weather: res.result })
-      }
-    }).catch(err => {
-      console.log('获取天气失败', err)
+  withCityTime: function (city) {
+    return Object.assign({}, city, { localTime: this.formatCityTime(city.timeZone) })
+  },
+
+  formatCityTime: function (timeZone) {
+    if (!timeZone) return '--:--'
+    try { return new Intl.DateTimeFormat('zh-CN', { timeZone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) }
+    catch (err) { return '--:--' }
+  },
+
+  updateCityTimes: function () {
+    if (this.data.ownCityCard) this.setData({ 'ownCityCard.localTime': this.formatCityTime(this.data.ownCityCard.timeZone) })
+    if (this.data.familyCityCard) this.setData({ 'familyCityCard.localTime': this.formatCityTime(this.data.familyCityCard.timeZone) })
+  },
+
+  loadCityWeatherForCards: function (requestId) {
+    const tasks = []
+    ;[['ownCityCard', this.data.ownCityCard], ['familyCityCard', this.data.familyCityCard]].forEach(entry => {
+      const key = entry[0], city = entry[1]
+      if (!city || !Number.isFinite(Number(city.latitude)) || !Number.isFinite(Number(city.longitude))) return
+      tasks.push(wx.cloud.callFunction({ name: 'cityTime', data: { action: 'weather', latitude: city.latitude, longitude: city.longitude } }).then(res => ({ key: `${key}.weather`, value: res.result && res.result.weather })))
     })
+    Promise.all(tasks).then(results => {
+      if (requestId !== this._cityDataRequestId) return
+      results.forEach(item => { if (item.value) this.setData({ [item.key]: item.value }) })
+    }).catch(err => console.warn('读取城市天气失败：', err))
+  },
+
+  onFamilyCityChange: function (e) {
+    const member = this.data.familyCityOptions[Number(e.detail.value)]
+    if (!member) return
+    const requestId = (this._cityDataRequestId || 0) + 1
+    this._cityDataRequestId = requestId
+    this.setData({ selectedFamilyOpenid: member.openid, familyCityCard: this.withCityTime(member) }, () => this.loadCityWeatherForCards(requestId))
   },
 
   onUnload: function () {
@@ -108,7 +141,7 @@ Page({
     this.loadReports(() => {
       this.loadPosts()
       this.checkUnread()
-      this.getWeather()
+      this.loadCityWeatherData()
       wx.stopPullDownRefresh()
       wx.showToast({ title: '已刷新', icon: 'none' })
     })
@@ -298,23 +331,6 @@ Page({
     }
   },
 
-  updateTime: function () {
-    const now = new Date()
-    const zoneIndex = wx.getStorageSync('myTimeZoneIndex') || 0
-    const zones = [
-      { name: '墨尔本', code: 'Australia/Melbourne', lang: 'en-AU' },
-      { name: '南京', code: 'Asia/Shanghai', lang: 'zh-CN' },
-      { name: '伦敦', code: 'Europe/London', lang: 'en-GB' },
-      { name: '纽约', code: 'America/New_York', lang: 'en-US' }
-    ]
-    const myZone = zones[zoneIndex]
-
-    const myTimeStr = now.toLocaleTimeString(myZone.lang, { timeZone: myZone.code, hour: '2-digit', minute: '2-digit' })
-    const cnTimeStr = now.toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit' })
-
-    this.setData({ myZoneName: myZone.name, myTime: myTimeStr, cnTime: cnTimeStr })
-  },
-
   loadReports: function (callback) {
     const likedIds = wx.getStorageSync('likedReports') || []
     const selectedDate = this.data.selectedDate || this.formatDateKey(new Date())
@@ -453,5 +469,19 @@ Page({
 
   goToPublish: function () {
     wx.switchTab({ url: '/pages/publish/publish' })
+  },
+
+  onSearchInput: function (e) {
+    this.setData({ searchKeyword: e.detail.value || '' })
+  },
+
+  submitSearch: function () {
+    const keyword = (this.data.searchKeyword || '').trim()
+    if (!keyword) {
+      wx.showToast({ title: '请输入搜索内容', icon: 'none' })
+      return
+    }
+    this.setData({ searchKeyword: '' })
+    wx.navigateTo({ url: `/pages/search/search?keyword=${encodeURIComponent(keyword)}` })
   }
 })
