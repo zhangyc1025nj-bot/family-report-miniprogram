@@ -98,6 +98,7 @@ Page({
       return db.collection('comments').add({
         data: {
           reportId: reportId,
+          familyId: this.data.report.familyId || '',
           targetType: 'report',
           recipientOpenid: this.data.report._openid || '',
           content: commentContent.trim(),

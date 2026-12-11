@@ -13,6 +13,7 @@ Page({
     selectedFamilyOpenid: '',
     familyCityCard: null,
     familyNoTimezoneDifference: false,
+    hasFamily: false,
     noFamilyCity: false,
     posts: [],
     activeShareIndex: 0,
@@ -22,7 +23,8 @@ Page({
     selectedDateLabel: '',
     searchKeyword: '',
     loadingReports: false,
-    loadingPosts: false
+    loadingPosts: false,
+    familyId: ''
   },
 
   onLoad: function () {
@@ -54,13 +56,36 @@ Page({
         allReports: [],
         reports: [],
         posts: []
-      }, refreshForDate)
+      }, () => this.loadHomeFamilyContext().then(refreshForDate))
     } else {
-      refreshForDate()
+      this.loadHomeFamilyContext().then(refreshForDate)
     }
     this.updateCityTimes()
     this.loadCityWeatherData()
     this.startUnreadWatchers()
+  },
+
+  loadHomeFamilyContext: function () {
+    return wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openRes => {
+      const openid = openRes.result && openRes.result.openid
+      if (!openid) throw new Error('无法识别当前微信用户')
+      return db.collection('family_members').where({ openid }).get().then(memberRes => {
+        const rows = memberRes.data || []
+        const cachedId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
+        const member = rows.find(row => cachedId && row.familyId === cachedId) || rows.find(row => row.familyId)
+        const familyId = member && member.familyId || ''
+        if (familyId) {
+          wx.setStorageSync('myFamilyId', familyId)
+          wx.setStorageSync('myFamilyOpenid', openid)
+        }
+        this.setData({ familyId })
+        return familyId
+      })
+    }).catch(err => {
+      console.error('读取首页家庭信息失败：', err)
+      this.setData({ familyId: '' })
+      return ''
+    })
   },
 
   loadCityWeatherData: function () {
@@ -80,6 +105,7 @@ Page({
         familyCityOptions: family,
         selectedFamilyOpenid: selected ? selected.openid : '',
         familyCityCard: selected ? this.withCityTime(selected) : null,
+        hasFamily: !!res.result.familyId,
         showFamilyCityPicker: family.length > 0,
         familyNoTimezoneDifference: !!own && family.length === 0 && res.result.familyCityCount === res.result.familyMemberCount,
         familyCityUnavailable: !!own && family.length === 0 && res.result.familyCityCount < res.result.familyMemberCount,
@@ -148,6 +174,10 @@ Page({
   },
 
   loadPosts: function () {
+    if (!this.data.familyId) {
+      this.setData({ posts: [], loadingPosts: false })
+      return
+    }
     const likedPostIds = wx.getStorageSync('likedPosts') || []
     const selectedDate = this.data.selectedDate || this.formatDateKey(new Date())
     const requestId = (this.postsRequestId || 0) + 1
@@ -158,11 +188,11 @@ Page({
 
     Promise.all([
       db.collection('posts')
-        .where({ createTime: dateCondition })
+        .where({ familyId: this.data.familyId, createTime: dateCondition })
         .orderBy('createTime', 'desc')
         .limit(100)
         .get(),
-      db.collection('comments').get()
+      db.collection('comments').where({ familyId: this.data.familyId }).get()
     ]).then(([postRes, commentRes]) => {
         if (requestId !== this.postsRequestId || selectedDate !== this.data.selectedDate) return
         const posts = (postRes.data || []).map(post => Object.assign({}, post, {
@@ -332,6 +362,11 @@ Page({
   },
 
   loadReports: function (callback) {
+    if (!this.data.familyId) {
+      this.setData({ allReports: [], reports: [], loadingReports: false })
+      if (callback) callback()
+      return
+    }
     const likedIds = wx.getStorageSync('likedReports') || []
     const selectedDate = this.data.selectedDate || this.formatDateKey(new Date())
     const requestId = (this.reportsRequestId || 0) + 1
@@ -342,11 +377,11 @@ Page({
 
     Promise.all([
       db.collection('reports')
-        .where({ createTime: dateCondition })
+        .where({ familyId: this.data.familyId, createTime: dateCondition })
         .orderBy('createTime', 'desc')
         .limit(100)
         .get(),
-      db.collection('comments').get()
+      db.collection('comments').where({ familyId: this.data.familyId }).get()
     ]).then(([reportRes, commentRes]) => {
       if (requestId !== this.reportsRequestId || selectedDate !== this.data.selectedDate) {
         if (callback) callback()

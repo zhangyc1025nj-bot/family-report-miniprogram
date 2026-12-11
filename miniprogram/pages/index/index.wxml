@@ -24,7 +24,11 @@
           <text class="city-card-name">{{ownCityCard.cityName || '未设置城市'}}</text>
           <view class="weather-card-footer">
             <text class="city-card-time">{{ownCityCard.localTime || '--:--'}}</text>
-            <view class="city-weather-line" wx:if="{{ownCityCard.weather}}"><text class="weather-symbol">{{ownCityCard.weather.symbol}}</text><text>{{ownCityCard.weather.temp}}°</text></view>
+            <view class="city-weather-line" wx:if="{{ownCityCard.weather}}">
+              <view class="weather-symbol weather-sun" wx:if="{{ownCityCard.weather.weatherCode === 0}}"></view>
+              <view class="weather-symbol weather-cloud" wx:else></view>
+              <text>{{ownCityCard.weather.temp}}°</text>
+            </view>
             <text class="weather-unavailable" wx:else>设置城市以查看天气</text>
           </view>
         </view>
@@ -39,7 +43,11 @@
           <text class="city-card-name">{{familyCityCard.cityName}}</text>
           <view class="weather-card-footer">
             <text class="city-card-time">{{familyCityCard.localTime}}</text>
-            <view class="city-weather-line" wx:if="{{familyCityCard.weather}}"><text class="weather-symbol">{{familyCityCard.weather.symbol}}</text><text>{{familyCityCard.weather.temp}}°</text></view>
+            <view class="city-weather-line" wx:if="{{familyCityCard.weather}}">
+              <view class="weather-symbol weather-sun" wx:if="{{familyCityCard.weather.weatherCode === 0}}"></view>
+              <view class="weather-symbol weather-cloud" wx:else></view>
+              <text>{{familyCityCard.weather.temp}}°</text>
+            </view>
             <text class="weather-unavailable" wx:else>天气暂不可用</text>
           </view>
         </view>
@@ -47,8 +55,11 @@
           <view class="weather-card-top"><text class="city-card-nick">家人</text></view>
           <text class="same-zone-message">{{familyNoTimezoneDifference ? '家人与你时区相同' : '家人尚未设置城市'}}</text>
         </view>
+        <view class="weather-column family-weather-column family-same-zone" wx:elif="{{noFamilyCity}}">
+          <view class="weather-card-top"><text class="city-card-nick">家人</text></view>
+          <text class="same-zone-message">加入家庭后查看家人城市</text>
+        </view>
       </view>
-      <view class="family-empty-inline" wx:if="{{noFamilyCity}}">家人时区 · 加入家庭后可查看</view>
     </view>
 
     <view class="home-search">
@@ -71,7 +82,13 @@
             <text class="post-name">{{item.nickName}}</text>
             <text class="post-time">{{item.timeText}}</text>
           </view>
-          <text class="share-mark">✦</text>
+          <view class="share-mark">
+            <view class="share-bloom-petal petal-top"></view>
+            <view class="share-bloom-petal petal-right"></view>
+            <view class="share-bloom-petal petal-bottom"></view>
+            <view class="share-bloom-petal petal-left"></view>
+            <view class="share-bloom-center"></view>
+          </view>
         </view>
         <text class="post-title" wx:if="{{item.title}}">{{item.title}}</text>
         <view class="post-content" user-select="true">{{item.content}}</view>
@@ -96,7 +113,7 @@
     </view>
 
     <view class="posts-empty" wx:if="{{posts.length === 0}}">
-      <text>这一天还没有分享，留一个位置给日常小故事 ✦</text>
+      <text>这一天还没有分享，留一个位置给日常小故事</text>
     </view>
   </view>
 

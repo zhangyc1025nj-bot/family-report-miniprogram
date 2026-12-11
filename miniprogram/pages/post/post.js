@@ -8,7 +8,25 @@ Page({
     locationName: '',
     latitude: 0,
     longitude: 0,
-    submitting: false
+    submitting: false,
+    familyId: ''
+  },
+
+  onShow: function () {
+    wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openRes => {
+      const openid = openRes.result && openRes.result.openid
+      if (!openid) throw new Error('无法识别当前微信用户')
+      return db.collection('family_members').where({ openid }).get().then(memberRes => {
+        const rows = memberRes.data || []
+        const cachedId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
+        const member = rows.find(row => cachedId && row.familyId === cachedId) || rows.find(row => row.familyId)
+        const familyId = member && member.familyId || ''
+        this.setData({ familyId })
+      })
+    }).catch(err => {
+      console.error('读取家庭信息失败：', err)
+      this.setData({ familyId: '' })
+    })
   },
 
   onTitleInput: function (e) {
@@ -84,6 +102,10 @@ Page({
       wx.showToast({ title: '请先在“我的”设置称呼', icon: 'none' })
       return
     }
+    if (!this.data.familyId) {
+      wx.showToast({ title: '请先加入家庭，再发布家庭分享', icon: 'none' })
+      return
+    }
 
     this.setData({ submitting: true })
     wx.showLoading({ title: '发布中...' })
@@ -98,6 +120,7 @@ Page({
         data: {
           title,
           content,
+          familyId: this.data.familyId,
           nickName,
           images: imageFileIDs,
           locationName: this.data.locationName,

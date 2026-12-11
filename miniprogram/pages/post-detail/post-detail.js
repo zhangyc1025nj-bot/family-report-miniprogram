@@ -62,6 +62,7 @@ Page({
         postId: this.data.postId,
         targetId: this.data.postId,
         targetType: 'post',
+        familyId: this.data.post.familyId || '',
         recipientOpenid: this.data.post._openid || '',
         content,
         nickName: this.data.nickName,

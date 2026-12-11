@@ -21,6 +21,7 @@ Page({
     mentionRanges: [],
     mentionMembersLoading: false,
     editId: '',
+    familyId: '',
     submitting: false
   },
 
@@ -62,9 +63,12 @@ Page({
       return db.collection('family_members').where({ openid }).get().then(ownRes => {
         const cachedFamilyId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
         const ownMember = (ownRes.data || []).find(item => cachedFamilyId && item.familyId === cachedFamilyId) || (ownRes.data || [])[0]
-        if (!ownMember || !ownMember.familyId) return { openid, members: [] }
+        if (!ownMember || !ownMember.familyId) return { openid, familyId: '', members: [] }
+        wx.setStorageSync('myFamilyId', ownMember.familyId)
+        wx.setStorageSync('myFamilyOpenid', openid)
         return db.collection('family_members').where({ familyId: ownMember.familyId }).get().then(memberRes => ({
           openid,
+          familyId: ownMember.familyId,
           members: (memberRes.data || []).map(member => ({
             openid: member.openid,
             nickName: member.openid === openid ? (wx.getStorageSync('myNickName') || member.name || '我') : (member.name || member.nickName || '家人'),
@@ -74,7 +78,7 @@ Page({
       })
     }).then(result => {
       const filtered = this.filterMentionMembers(result.members, this.data.mentionQuery)
-      this.setData({ mentionMembers: result.members, filteredMentionMembers: filtered, mentionMembersLoading: false })
+      this.setData({ familyId: result.familyId || '', mentionMembers: result.members, filteredMentionMembers: filtered, mentionMembersLoading: false })
     }).catch(err => {
       console.error('读取@家人列表失败：', err)
       this.setData({ mentionMembers: [], filteredMentionMembers: [], mentionMembersLoading: false })
@@ -239,6 +243,10 @@ Page({
       wx.showToast({ title: '请先在“我的”设置称呼', icon: 'none' })
       return
     }
+    if (!this.data.familyId) {
+      wx.showToast({ title: '请先加入家庭，报备才能显示在家庭日历', icon: 'none' })
+      return
+    }
 
     this.setData({ submitting: true })
     wx.showLoading({ title: editId ? '保存中...' : '发布中...' })
@@ -256,6 +264,7 @@ Page({
       .then(fileIDs => {
         const dataToSave = {
           type: selectedType,
+          familyId: this.data.familyId,
           content,
           nickName,
           location: locationName,

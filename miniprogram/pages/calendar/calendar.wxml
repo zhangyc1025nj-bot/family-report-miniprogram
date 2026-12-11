@@ -7,7 +7,7 @@
         <image class="star-plus-icon" src="/images/icons/star-plus.png" mode="aspectFit" />
       </view>
     </view>
-    <text class="subtitle">点亮的日期代表有报备或事件</text>
+    <text class="subtitle">圆点有报备 · 星标有事件 · 绿点为预计送达</text>
   </view>
 
   <view class="week-days">
@@ -22,16 +22,31 @@
 
   <view class="days-grid">
     <block wx:for="{{days}}" wx:key="index">
-      <view class="day-item {{item.empty ? 'empty' : ''}} {{item.hasReport ? 'has-report' : ''}} {{item.hasEvent ? 'has-event' : ''}} {{selectedDay == item.day ? 'selected' : ''}}" 
+      <view class="day-item {{item.empty ? 'empty' : ''}} {{item.hasReport ? 'has-report' : ''}} {{item.hasEvent ? 'has-event' : ''}} {{item.hasShipping ? 'has-shipping' : ''}} {{selectedDay == item.day ? 'selected' : ''}}" 
             wx:if="{{!item.empty}}" 
             bindtap="selectDay" 
             data-day="{{item.day}}">
         <text class="day-num">{{item.day}}</text>
-        <view class="dot" wx:if="{{item.hasReport}}"></view>
         <text class="star-mark" wx:if="{{item.hasEvent}}">★</text>
+        <view class="calendar-markers">
+          <view class="dot" wx:if="{{item.hasReport}}"></view>
+          <view class="shipping-dot" wx:if="{{item.hasShipping}}"></view>
+        </view>
       </view>
       <view class="day-item empty" wx:else></view>
     </block>
+  </view>
+
+  <view class="selected-day-section" wx:if="{{selectedDay}}">
+    <view class="section-title">{{selectedDateLabel}} · 当天安排</view>
+    <view class="day-plan-card" wx:for="{{selectedDayItems}}" wx:key="_id">
+      <image class="day-plan-icon" src="{{item.icon}}" mode="aspectFit" />
+      <view class="day-plan-copy">
+        <text class="day-plan-title">{{item.title}}</text>
+        <text class="day-plan-meta">{{item.subtitle}}</text>
+      </view>
+    </view>
+    <view class="day-plan-empty" wx:if="{{selectedDayItems.length === 0}}">当天没有重要事件或预计送达安排</view>
   </view>
 
   <view class="events-section" wx:if="{{upcomingEvents.length > 0}}">
@@ -61,14 +76,4 @@
     </view>
   </view>
 
-  <view class="selected-reports" wx:if="{{selectedReports.length > 0}}">
-    <view class="section-title">{{month}}月{{selectedDay}}日 的报备</view>
-    <view class="mini-card" wx:for="{{selectedReports}}" wx:key="_id" bindtap="goToDetail" data-id="{{item._id}}">
-      <view class="mini-header">
-        <text class="mini-name">{{item.nickName}}</text>
-        <text class="mini-tag tag-{{item.type}}">{{item.typeText}}</text>
-      </view>
-      <view class="mini-content">{{item.content}}</view>
-    </view>
-  </view>
 </view>

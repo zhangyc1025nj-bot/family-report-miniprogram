@@ -191,8 +191,7 @@ Page({
   },
 
   loadHotSearch: function (familyId, members) {
-    const openids = (members || []).map(item => item.openid).filter(Boolean)
-    if (!familyId || openids.length === 0) {
+    if (!familyId) {
       this.setData({ dailyHot: [], weeklyHot: [], hotEntries: [], hotPodium: [], hotRest: [], hotLoading: false })
       return
     }
@@ -202,16 +201,17 @@ Page({
     this.setData({ hotLoading: true, hotWeekLabel: periods.hotWeekLabel })
     this.scheduleHotRefresh()
 
-    const familyOpenidSet = {}
-    openids.forEach(openid => { familyOpenidSet[openid] = true })
-    const weeklyRange = { createTime: command.gte(periods.weekStart).and(command.lt(periods.weekEnd)) }
+    const weeklyRange = {
+      familyId,
+      createTime: command.gte(periods.weekStart).and(command.lt(periods.weekEnd))
+    }
     Promise.all([
       this.fetchAllPages(() => db.collection('reports').where(weeklyRange).orderBy('createTime', 'desc')),
       this.fetchAllPages(() => db.collection('posts').where(weeklyRange).orderBy('createTime', 'desc'))
     ]).then(([allReports, allPosts]) => {
-      // 同一周期读取报备和今日分享，再按当前家庭成员 OpenID 筛选。
-      const reports = (allReports || []).filter(item => familyOpenidSet[item._openid])
-      const posts = (allPosts || []).filter(item => familyOpenidSet[item._openid])
+      // 热搜直接按 familyId 查询，榜单范围与首页家庭动态、家庭日历保持一致。
+      const reports = allReports || []
+      const posts = allPosts || []
       if (!reports.length && !posts.length) {
         this.setData({ dailyHot: [], weeklyHot: [], hotLoading: false })
         this.showHotTabData(this.data.hotTab, [])
@@ -224,8 +224,8 @@ Page({
         for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100))
         return chunks
       }
-      const reportCommentQueries = makeChunks(reports).map(ids => this.fetchAllPages(() => db.collection('comments').where({ reportId: command.in(ids) })))
-      const postCommentQueries = makeChunks(posts).map(ids => this.fetchAllPages(() => db.collection('comments').where({ postId: command.in(ids) })))
+      const reportCommentQueries = makeChunks(reports).map(ids => this.fetchAllPages(() => db.collection('comments').where({ familyId, reportId: command.in(ids) })))
+      const postCommentQueries = makeChunks(posts).map(ids => this.fetchAllPages(() => db.collection('comments').where({ familyId, postId: command.in(ids) })))
 
       return Promise.all([Promise.all(reportCommentQueries), Promise.all(postCommentQueries)]).then(([reportCommentGroups, postCommentGroups]) => {
         const reportCommentCounts = {}

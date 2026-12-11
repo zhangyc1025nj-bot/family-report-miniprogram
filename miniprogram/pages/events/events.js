@@ -26,9 +26,10 @@ Page({
   },
 
   onShow: function () {
-    this.loadEvents()
-    this.loadShippingList()
-    this.loadSupplyContext()
+    this.loadSupplyContext().then(() => {
+      this.loadEvents()
+      this.loadShippingList()
+    })
   },
 
   onHide: function () {
@@ -52,7 +53,7 @@ Page({
     this.closeSupplyWatchers()
     this.setData({ supplyLoading: true })
 
-    wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openRes => {
+    return wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openRes => {
       const openid = openRes.result && openRes.result.openid
       if (!openid) throw new Error('没有获取到当前微信用户信息')
       const cachedOpenid = wx.getStorageSync('myFamilyOpenid')
@@ -230,20 +231,33 @@ Page({
 
   // ========= 事件逻辑 =========
   loadEvents: function () {
-    db.collection('events').orderBy('date', 'asc').get().then(res => {
+    const familyId = this.data.supplyFamilyId
+    if (!familyId) { this.setData({ events: [] }); return }
+    db.collection('events').where({ familyId }).limit(100).get().then(res => {
       const today = new Date()
       today.setHours(0,0,0,0)
+      const toLocalDate = value => {
+        if (!value) return null
+        if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+          const parts = value.slice(0, 10).split('-').map(Number)
+          return new Date(parts[0], parts[1] - 1, parts[2])
+        }
+        const parsed = new Date(value)
+        if (Number.isNaN(parsed.getTime())) return null
+        return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())
+      }
       const list = res.data.map(e => {
-        const eventDate = new Date(e.date)
-        const diffTime = eventDate.getTime() - today.getTime()
-        const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+        const eventDate = toLocalDate(e.date || e.eventDate)
+        const daysLeft = eventDate
+          ? Math.round((eventDate.getTime() - today.getTime()) / 86400000)
+          : -1
         const title = e.title || e.name || ''
         const inferredFlight = /飞|航班|机票|登机|起飞/.test(title)
         const eventType = e.eventType
           ? (e.eventType === 'flight' || e.eventType === '航班' ? 'flight' : 'other')
           : (inferredFlight ? 'flight' : 'other')
-        return { ...e, eventType, eventTypeText: eventType === 'flight' ? '航班' : '其他', eventIcon: eventType === 'flight' ? '/images/icons/plane-takeoff.png' : '/images/icons/star.png', daysLeft: daysLeft >= 0 ? daysLeft : 0 }
-      }).filter(e => e.daysLeft >= 0)
+        return { ...e, eventType, eventTypeText: eventType === 'flight' ? '航班' : '其他', eventIcon: eventType === 'flight' ? '/images/icons/plane-takeoff.png' : '/images/icons/star.png', daysLeft }
+      }).filter(e => e.daysLeft > 0)
       this.setData({ events: list })
     })
   },
@@ -256,6 +270,10 @@ Page({
   onEventDate: function (e) { this.setData({ newEventDate: e.detail.value }) },
 
   saveEvent: function () {
+    if (!this.data.supplyFamilyId) {
+      wx.showToast({ title: '请先加入家庭，再添加共享事件', icon: 'none' })
+      return
+    }
     if (!this.data.newEventTitle || !this.data.newEventDate) {
       return wx.showToast({ title: '请填完整', icon: 'none' })
     }
@@ -263,6 +281,7 @@ Page({
       data: {
         title: this.data.newEventTitle,
         date: this.data.newEventDate,
+        familyId: this.data.supplyFamilyId,
         eventType: this.data.selectedEventType,
         createTime: db.serverDate()
       }
@@ -275,7 +294,9 @@ Page({
 
   // ========= 海运清单逻辑 =========
   loadShippingList: function () {
+    if (!this.data.supplyFamilyId) { this.setData({ shippingList: [] }); return }
     db.collection('shipping_list')
+      .where({ familyId: this.data.supplyFamilyId })
       .orderBy('createTime', 'asc')
       .get()
       .then(res => {
@@ -292,6 +313,10 @@ Page({
 
   // 1. 新增一行（全是空的）
   addShippingRow: function () {
+    if (!this.data.supplyFamilyId) {
+      wx.showToast({ title: '请先加入家庭，再添加共享海运清单', icon: 'none' })
+      return
+    }
     const nickName = wx.getStorageSync('myNickName') || '家人'
     db.collection('shipping_list').add({
       data: {
@@ -301,6 +326,7 @@ Page({
         date: '',
         address: '',
         nickName: nickName,
+        familyId: this.data.supplyFamilyId,
         done: false,
         createTime: db.serverDate()
       }

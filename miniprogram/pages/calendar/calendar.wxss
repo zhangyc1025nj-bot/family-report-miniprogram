@@ -17,15 +17,25 @@ page { background: #f0e6d0 !important; font-family: 'Cinzel', 'EB Garamond', Geo
 .day-item { width: 14.28%; height: 100rpx; display: flex; align-items: center; justify-content: center; position: relative; }
 .day-num { font-size: 32rpx; color: #3d2b1f; width: 60rpx; height: 60rpx; display: flex; align-items: center; justify-content: center; }
 
-.has-report .day-num { color: #8b1a1a !important; font-weight: bold; }
-.dot { width: 10rpx; height: 10rpx; background: #c9a74e; border-radius: 0; transform: rotate(45deg); position: absolute; bottom: 12rpx; }
-
 /* 👇 新增：星芒事件标记 */
 .has-event .day-num { color: #8b1a1a !important; font-weight: bold; }
 .star-mark { position: absolute; top: 4rpx; right: 4rpx; font-size: 24rpx; color: #8b1a1a; }
 
+.calendar-markers { position: absolute; bottom: 12rpx; display: flex; align-items: center; justify-content: center; gap: 7rpx; min-height: 10rpx; }
+.dot { width: 9rpx; height: 9rpx; border-radius: 50%; background: #c9a74e; }
+.shipping-dot { width: 9rpx; height: 9rpx; border-radius: 50%; background: #557d69; }
+
 .selected .day-num { background: #8b1a1a; color: #f0e6d0 !important; border: 1px solid #c9a74e; }
 .selected .dot { background: #f0e6d0; }
+.selected .shipping-dot { background: #a9d3b9; }
+
+.selected-day-section { margin-top: 32rpx; }
+.day-plan-card { display: flex; align-items: center; min-height: 104rpx; padding: 18rpx 20rpx; margin-bottom: 14rpx; box-sizing: border-box; border: 2rpx solid #3d2b1f; border-radius: 20rpx; background: #fffaf0; box-shadow: 3rpx 4rpx 0 rgba(201, 167, 78, .35); }
+.day-plan-icon { display: block; flex: none; width: 42rpx; height: 42rpx; margin-right: 16rpx; }
+.day-plan-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.day-plan-title { overflow: hidden; color: #3d2b1f; font-size: 28rpx; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.day-plan-meta { margin-top: 5rpx; color: #81735f; font-size: 21rpx; }
+.day-plan-empty { padding: 28rpx 18rpx; border: 1px dashed #c9a74e; border-radius: 18rpx; background: #fffaf0; color: #897d69; font-size: 24rpx; text-align: center; }
 
 /* 即将到来：支持手动横滑的单卡横幅与分页圆点 */
 .events-section { margin-top: 40rpx; }
@@ -46,16 +56,6 @@ page { background: #f0e6d0 !important; font-family: 'Cinzel', 'EB Garamond', Geo
 .upcoming-dots { display: flex; align-items: center; justify-content: center; gap: 12rpx; padding: 18rpx 0 4rpx; }
 .upcoming-dot { width: 11rpx; height: 11rpx; border-radius: 50%; background: #d8cfb8; transition: all .2s ease; }
 .upcoming-dot.active { width: 17rpx; height: 17rpx; background: #385b45; }
-
-.selected-reports { margin-top: 40rpx; }
-.mini-card { background: transparent; border-radius: 0; padding: 24rpx; margin-bottom: 20rpx; border: 1px solid #3d2b1f; }
-.mini-header { display: flex; justify-content: space-between; margin-bottom: 12rpx; align-items: center; }
-.mini-name { font-size: 30rpx; font-weight: 600; color: #8b1a1a; }
-.mini-content { font-size: 28rpx; color: #3d2b1f; line-height: 1.6; }
-.mini-tag { padding: 4rpx 12rpx; font-size: 22rpx; border: none; }
-.tag-status { color: #2d4a2d; }
-.tag-trip { color: #3d2b1f; }
-.tag-mood { color: #8b1a1a; }
 
 /* 👇 新增：弹窗样式 */
 .popup-mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 999; }
