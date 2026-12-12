@@ -1,9 +1,13 @@
 const db = wx.cloud.database()
 const { createLikeNotice } = require('../../utils/interaction')
+const { getFamilyMediaUrls, toDisplayImages, toDisplayImage } = require('../../utils/family-media')
+const { resolveFamilyMembership } = require('../../utils/family')
 
 Page({
   data: {
     reportId: '',
+    familyId: '',
+    openid: '',
     report: {},
     comments: [],
     commentContent: '',
@@ -18,45 +22,67 @@ Page({
     const savedName = wx.getStorageSync('myNickName')
     if (savedName) this.setData({ nickName: savedName })
 
-    this.loadReport(options.id)
-    this.loadComments(options.id)
+    wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openRes => {
+      const openid = openRes.result && openRes.result.openid
+      if (!openid) throw new Error('无法识别当前用户')
+      const cachedId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
+      return resolveFamilyMembership(db, openid, cachedId).then(membership => {
+        if (!membership.familyId) throw new Error('请先加入家庭后查看报备')
+        this.setData({ openid, familyId: membership.familyId })
+        return Promise.all([this.loadReport(options.id), this.loadComments(options.id)])
+      })
+    }).catch(error => {
+      console.error('初始化报备详情失败：', error)
+      wx.showToast({ title: error.message || '报备加载失败', icon: 'none' })
+    })
   },
 
   onShow: function() {
     if (this.data.reportId) {
-      this.loadReport(this.data.reportId)
+      if (this.data.familyId) this.loadReport(this.data.reportId)
     }
   },
 
   loadReport: function (id) {
     const likedIds = wx.getStorageSync('likedReports') || []
-    db.collection('reports').doc(id).get().then(res => {
+    if (!this.data.familyId) return Promise.resolve()
+    return wx.cloud.callFunction({ name: 'familyContent', data: { action: 'getContentItem', kind: 'report', id } }).then(response => {
+      const result = response && response.result
+      if (!result || !result.success || !result.item) throw new Error((result && result.message) || '报备不存在或不属于当前家庭')
+      const record = result.item
       const typeMap = { status: '状态', trip: '行程', mood: '心情' }
-      this.setData({
+      const report = record
+      return getFamilyMediaUrls([{ type: 'report', id }]).then(urls => this.setData({
         report: {
-          ...res.data,
-          typeText: typeMap[res.data.type] || '报备',
-          timeText: this.formatTime(res.data.createTime),
-          isLiked: likedIds.includes(id)
+          ...report,
+          typeText: typeMap[report.type] || '报备',
+          timeText: this.formatTime(report.createTime),
+          isLiked: likedIds.includes(id),
+          displayImages: toDisplayImages(report.images, urls)
         }
-      })
+      }))
     })
   },
 
   loadComments: function (reportId) {
-    db.collection('comments')
-      .where({ reportId: reportId })
-      .orderBy('createTime', 'asc')
-      .get()
-      .then(res => {
-        const list = res.data.map(item => {
-          return { ...item, timeText: this.formatTime(item.createTime) }
+    if (!this.data.familyId) return Promise.resolve()
+    return wx.cloud.callFunction({ name: 'familyContent', data: { action: 'getContentComments', kind: 'report', id: reportId } })
+      .then(response => {
+        const result = response && response.result
+        if (!result || !result.success) throw new Error((result && result.message) || '留言读取失败')
+        const source = result.items || []
+        return getFamilyMediaUrls(source.map(item => ({ type: 'comment', id: item._id }))).then(urls => {
+          const list = source.map(item => ({
+            ...item,
+            timeText: this.formatTime(item.createTime),
+            displayImage: toDisplayImage(item.image, urls)
+          }))
+          this.setData({ comments: list })
         })
-        this.setData({ comments: list })
       })
   },
 
-  onCommentInput: function (e) {
+    onCommentInput: function (e) {
     this.setData({ commentContent: e.detail.value })
   },
 
@@ -95,18 +121,13 @@ Page({
     uploadTask.then(res => {
       const imageID = res.fileID || ''
       
-      return db.collection('comments').add({
-        data: {
-          reportId: reportId,
-          familyId: this.data.report.familyId || '',
-          targetType: 'report',
-          recipientOpenid: this.data.report._openid || '',
-          content: commentContent.trim(),
-          image: imageID, // 存入图片链接
-          nickName: nickName,
-          isRead: false,
-          createTime: db.serverDate()
-        }
+      return wx.cloud.callFunction({ name: 'familyContent', data: {
+        action: 'createComment', targetType: 'report', targetId: reportId,
+        content: commentContent.trim(), image: imageID, nickName
+      } }).then(response => {
+        const result = response && response.result
+        if (!result || !result.success) throw new Error((result && result.message) || '留言发送失败')
+        return result
       })
     }).then(() => {
       wx.hideLoading()
@@ -127,7 +148,9 @@ Page({
       success: (res) => {
         if (res.confirm) {
           wx.showLoading({ title: '删除中...' })
-          db.collection('comments').doc(commentId).remove().then(() => {
+          wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteComment', id: commentId } }).then(response => {
+            const result = response && response.result
+            if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
             wx.hideLoading()
             wx.showToast({ title: '已删除', icon: 'success' })
             this.loadComments(this.data.reportId)
@@ -143,9 +166,7 @@ Page({
   // 👇 新增：点击查看留言大图
   previewCommentImage: function (e) {
     const url = e.currentTarget.dataset.url
-    wx.previewImage({
-      urls: [url]
-    })
+    if (url) wx.previewImage({ urls: [url] })
   },
 
   toggleLike: function () {
@@ -166,11 +187,21 @@ Page({
     }
     wx.setStorageSync('likedReports', likedIds)
 
-    db.collection('reports').doc(reportId).update({
-      data: { likes: db.command.inc(newIsLiked ? 1 : -1) }
-    }).then(() => {
+    wx.cloud.callFunction({ name: 'familyInteractions', data: {
+      action: 'changeLike', targetType: 'report', targetId: reportId, delta: newIsLiked ? 1 : -1
+    } }).then(response => {
+      if (!response.result || !response.result.success) throw new Error((response.result && response.result.message) || '点赞更新失败')
+      this.setData({ 'report.likes': response.result.likes })
       if (newIsLiked) createLikeNotice('report', reportId, report._openid)
-    }).catch(err => { console.error(err) })
+    }).catch(err => {
+      console.error('更新报备点赞失败：', err)
+      this.setData({ 'report.isLiked': !newIsLiked, 'report.likes': report.likes || 0 })
+      const currentIds = wx.getStorageSync('likedReports') || []
+      wx.setStorageSync('likedReports', newIsLiked
+        ? currentIds.filter(item => item !== reportId)
+        : currentIds.concat(reportId))
+      wx.showToast({ title: '点赞没有保存成功，请重试', icon: 'none' })
+    })
   },
 
   goToEdit: function () {
@@ -210,7 +241,9 @@ Page({
       success: (res) => {
         if (res.confirm) {
           wx.showLoading({ title: '删除中...' })
-          db.collection('reports').doc(this.data.reportId).remove().then(() => {
+          wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteReport', id: this.data.reportId } }).then(response => {
+            const result = response && response.result
+            if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
             wx.hideLoading()
             wx.showToast({ title: '已删除', icon: 'success' })
             setTimeout(() => {
@@ -218,7 +251,7 @@ Page({
             }, 800)
           }).catch(err => {
             wx.hideLoading()
-            wx.showModal({ title: '删除失败', content: '只能删除自己发的报备哦', showCancel: false })
+            wx.showModal({ title: '删除失败', content: err.message || '只能删除自己发的报备哦', showCancel: false })
           })
         }
       }

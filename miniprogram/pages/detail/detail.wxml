@@ -16,8 +16,8 @@
       <text class="loc-text">{{report.location}}</text>
     </view>
 
-    <view class="card-images" wx:if="{{report.images && report.images.length > 0}}">
-      <image wx:for="{{report.images}}" wx:key="*this" src="{{item}}" mode="widthFix" class="detail-image" bindtap="previewImage" data-urls="{{report.images}}" data-current="{{item}}"></image>
+    <view class="card-images" wx:if="{{report.displayImages && report.displayImages.length > 0}}">
+      <image wx:for="{{report.displayImages}}" wx:key="*this" src="{{item}}" mode="widthFix" class="detail-image" bindtap="previewImage" data-urls="{{report.displayImages}}" data-current="{{item}}"></image>
     </view>
 
     <view class="action-bar">
@@ -49,7 +49,7 @@
           <view class="comment-content">{{item.content}}</view>
           
           <!-- 👇 新增：留言里的图片展示 -->
-          <image wx:if="{{item.image}}" src="{{item.image}}" mode="widthFix" class="comment-image" bindtap="previewCommentImage" data-url="{{item.image}}"></image>
+          <image wx:if="{{item.displayImage}}" src="{{item.displayImage}}" mode="widthFix" class="comment-image" bindtap="previewCommentImage" data-url="{{item.displayImage}}"></image>
         </view>
       </view>
     </view>

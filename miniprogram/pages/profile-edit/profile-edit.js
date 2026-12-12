@@ -1,5 +1,3 @@
-const db = wx.cloud.database()
-
 Page({
   data: { nickName: '', avatarUrl: '/images/icons/avatar.png', saving: false },
 
@@ -38,17 +36,14 @@ Page({
     const nickName = String(this.data.nickName || '').trim()
     if (!nickName) { wx.showToast({ title: '请填写昵称', icon: 'none' }); return }
     this.setData({ saving: true })
-    wx.cloud.callFunction({ name: 'getUserOpenId' }).then(res => {
-      const openid = res.result && res.result.openid
-      if (!openid) throw new Error('没有获取到当前用户')
-      const avatarUrl = this.data.avatarUrl || '/images/icons/avatar.png'
-      return db.collection('family_members').where({ openid }).get().then(members => {
-        const updates = (members.data || []).map(member => db.collection('family_members').doc(member._id).update({ data: { name: nickName, avatarUrl } }))
-        return Promise.all(updates).then(() => db.collection('user_settings').where({ _openid: openid }).limit(100).get()).then(settings => {
-          const settingUpdates = (settings.data || []).map(row => db.collection('user_settings').doc(row._id).update({ data: { nickName, updatedAt: db.serverDate() } }))
-          return Promise.all(settingUpdates).then(() => ({ nickName, avatarUrl }))
-        })
-      })
+    wx.cloud.callFunction({ name: 'familyAccess', data: {
+      action: 'updateProfile',
+      nickName,
+      avatarUrl: this.data.avatarUrl || '/images/icons/avatar.png'
+    } }).then(response => {
+      const result = response.result || {}
+      if (!result.success) throw new Error(result.message || '保存个人资料失败')
+      return result
     }).then(profile => {
       wx.setStorageSync('myNickName', profile.nickName)
       wx.setStorageSync('myAvatarUrl', profile.avatarUrl)

@@ -1,5 +1,7 @@
 const db = wx.cloud.database()
 const { createLikeNotice } = require('../../utils/interaction')
+const { getFamilyMediaUrls, toDisplayImages } = require('../../utils/family-media')
+const { resolveFamilyMembership } = require('../../utils/family')
 
 Page({
   data: {
@@ -31,7 +33,7 @@ Page({
     const today = this.formatDateKey(new Date())
     const savedDate = wx.getStorageSync('homeSelectedDate')
     const initialDate = savedDate || today
-    const systemInfo = wx.getSystemInfoSync()
+    const systemInfo = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync()
     this.setData({
       selectedDate: initialDate,
       selectedDateLabel: this.formatDateLabel(initialDate),
@@ -69,11 +71,9 @@ Page({
     return wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openRes => {
       const openid = openRes.result && openRes.result.openid
       if (!openid) throw new Error('无法识别当前微信用户')
-      return db.collection('family_members').where({ openid }).get().then(memberRes => {
-        const rows = memberRes.data || []
-        const cachedId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
-        const member = rows.find(row => cachedId && row.familyId === cachedId) || rows.find(row => row.familyId)
-        const familyId = member && member.familyId || ''
+      const cachedId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
+      return resolveFamilyMembership(db, openid, cachedId).then(membership => {
+        const familyId = membership.familyId || ''
         if (familyId) {
           wx.setStorageSync('myFamilyId', familyId)
           wx.setStorageSync('myFamilyOpenid', openid)
@@ -184,32 +184,37 @@ Page({
     this.postsRequestId = requestId
     this.setData({ loadingPosts: true })
     const range = this.getDateRange(selectedDate)
-    const dateCondition = db.command.gte(range.start).and(db.command.lt(range.end))
 
-    Promise.all([
-      db.collection('posts')
-        .where({ familyId: this.data.familyId, createTime: dateCondition })
-        .orderBy('createTime', 'desc')
-        .limit(100)
-        .get(),
-      db.collection('comments').where({ familyId: this.data.familyId }).get()
-    ]).then(([postRes, commentRes]) => {
-        if (requestId !== this.postsRequestId || selectedDate !== this.data.selectedDate) return
-        const posts = (postRes.data || []).map(post => Object.assign({}, post, {
+    wx.cloud.callFunction({
+      name: 'familyContent',
+      data: {
+        action: 'getFeedItems',
+        kind: 'post',
+        startTime: range.start.getTime(),
+        endTime: range.end.getTime()
+      }
+    }).then(response => {
+      if (requestId !== this.postsRequestId || selectedDate !== this.data.selectedDate) return
+      const result = response && response.result
+      if (!result || !result.success) throw new Error((result && result.message) || '读取分享失败')
+      const sourcePosts = result.items || []
+      return getFamilyMediaUrls(sourcePosts.map(post => ({ type: 'post', id: post._id }))).then(urls => {
+        const posts = sourcePosts.map(post => Object.assign({}, post, {
           timeText: this.formatTime(post.createTime),
           isLiked: likedPostIds.includes(post._id),
-          commentCount: (commentRes.data || []).filter(comment => comment.postId === post._id).length
+          commentCount: Number(post.commentCount) || 0,
+          displayImages: toDisplayImages(post.images, urls)
         }))
         this.setData({ posts, activeShareIndex: 0, shareScrollLeft: 0, loadingPosts: false })
       })
-      .catch(err => {
-        if (requestId !== this.postsRequestId) return
-        console.error('加载帖子失败', err)
-        this.setData({ loadingPosts: false })
-      })
+    }).catch(err => {
+      if (requestId !== this.postsRequestId) return
+      console.error('加载帖子失败', err)
+      this.setData({ loadingPosts: false })
+    })
   },
 
-  onDateChange: function (e) {
+    onDateChange: function (e) {
     const selectedDate = e.detail.value
     wx.setStorageSync('homeSelectedDate', selectedDate)
     this.setData({
@@ -299,11 +304,31 @@ Page({
       : likedPostIds.filter(item => item !== id)
     wx.setStorageSync('likedPosts', nextLikedIds)
 
-    db.collection('posts').doc(id).update({
-      data: { likes: db.command.inc(isLiked ? 1 : -1) }
-    }).then(() => {
+    wx.cloud.callFunction({ name: 'familyInteractions', data: {
+      action: 'changeLike', targetType: 'post', targetId: id, delta: isLiked ? 1 : -1
+    } }).then(response => {
+      if (!response.result || !response.result.success) throw new Error((response.result && response.result.message) || '点赞更新失败')
+      const currentPosts = this.data.posts.slice()
+      const currentIndex = currentPosts.findIndex(post => post._id === id)
+      if (currentIndex >= 0) {
+        currentPosts[currentIndex].likes = response.result.likes
+        this.setData({ posts: currentPosts })
+      }
       if (isLiked) createLikeNotice('post', id, posts[index]._openid)
-    }).catch(err => console.error('更新帖子点赞失败：', err))
+    }).catch(err => {
+      console.error('更新帖子点赞失败：', err)
+      const currentPosts = this.data.posts.slice()
+      const currentIndex = currentPosts.findIndex(post => post._id === id)
+      if (currentIndex >= 0) {
+        currentPosts[currentIndex].isLiked = wasLiked
+        currentPosts[currentIndex].likes = posts[index].likes - (isLiked ? 1 : -1)
+        this.setData({ posts: currentPosts })
+      }
+      wx.setStorageSync('likedPosts', isLiked
+        ? likedPostIds.filter(item => item !== id)
+        : likedPostIds.concat(id))
+      wx.showToast({ title: '点赞没有保存成功，请重试', icon: 'none' })
+    })
   },
 
   checkUnread: function (openid) {
@@ -330,35 +355,23 @@ Page({
 
   startUnreadWatchers: function () {
     this.closeUnreadWatchers()
+    const requestId = (this._unreadWatchRequestId || 0) + 1
+    this._unreadWatchRequestId = requestId
     wx.cloud.callFunction({ name: 'getUserOpenId' }).then(res => {
-      if (!this._homeVisible) return
+      if (!this._homeVisible || requestId !== this._unreadWatchRequestId) return
       const openid = res.result && res.result.openid
       if (!openid) return
       this.checkUnread(openid)
-      if (typeof db.collection('comments').where({ recipientOpenid: openid, isRead: false }).watch === 'function') {
-        this._commentUnreadWatcher = db.collection('comments').where({ recipientOpenid: openid, isRead: false }).watch({
-          onChange: () => this.checkUnread(openid),
-          onError: err => console.warn('评论未读监听不可用：', err)
-        })
-      }
-      if (typeof db.collection('message_likes').where({ recipientOpenid: openid, isRead: false }).watch === 'function') {
-        this._likeUnreadWatcher = db.collection('message_likes').where({ recipientOpenid: openid, isRead: false }).watch({
-          onChange: () => this.checkUnread(openid),
-          onError: err => console.warn('点赞未读监听不可用：', err)
-        })
-      }
-    }).catch(err => console.error('开启互动消息监听失败：', err))
+      this._unreadPollTimer = setInterval(() => {
+        if (this._homeVisible) this.checkUnread(openid)
+      }, 30000)
+    }).catch(err => console.error('开启互动消息检查失败：', err))
   },
 
   closeUnreadWatchers: function () {
-    if (this._commentUnreadWatcher) {
-      this._commentUnreadWatcher.close()
-      this._commentUnreadWatcher = null
-    }
-    if (this._likeUnreadWatcher) {
-      this._likeUnreadWatcher.close()
-      this._likeUnreadWatcher = null
-    }
+    this._unreadWatchRequestId = (this._unreadWatchRequestId || 0) + 1
+    if (this._unreadPollTimer) clearInterval(this._unreadPollTimer)
+    this._unreadPollTimer = null
   },
 
   loadReports: function (callback) {
@@ -373,39 +386,38 @@ Page({
     this.reportsRequestId = requestId
     this.setData({ loadingReports: true })
     const range = this.getDateRange(selectedDate)
-    const dateCondition = db.command.gte(range.start).and(db.command.lt(range.end))
 
-    Promise.all([
-      db.collection('reports')
-        .where({ familyId: this.data.familyId, createTime: dateCondition })
-        .orderBy('createTime', 'desc')
-        .limit(100)
-        .get(),
-      db.collection('comments').where({ familyId: this.data.familyId }).get()
-    ]).then(([reportRes, commentRes]) => {
+    wx.cloud.callFunction({
+      name: 'familyContent',
+      data: {
+        action: 'getFeedItems',
+        kind: 'report',
+        startTime: range.start.getTime(),
+        endTime: range.end.getTime()
+      }
+    }).then(response => {
       if (requestId !== this.reportsRequestId || selectedDate !== this.data.selectedDate) {
         if (callback) callback()
         return
       }
-      const allComments = commentRes.data
+      const result = response && response.result
+      if (!result || !result.success) throw new Error((result && result.message) || '读取报备失败')
       const typeMap = { status: '状态', trip: '行程', mood: '心情' }
-      
-      const list = reportRes.data.map(item => {
-        const cCount = allComments.filter(c => c.reportId === item._id).length
-        return {
-          ...item,
+      const sourceReports = result.items || []
+      return getFamilyMediaUrls(sourceReports.map(item => ({ type: 'report', id: item._id }))).then(urls => {
+        const list = sourceReports.map(item => Object.assign({}, item, {
           typeText: typeMap[item.type] || '报备',
           timeText: this.formatTime(item.createTime),
           isLiked: likedIds.includes(item._id),
-          commentCount: cCount
-        }
+          commentCount: Number(item.commentCount) || 0,
+          displayImages: toDisplayImages(item.images, urls)
+        }))
+
+        this.setData({ allReports: list, loadingReports: false }, () => {
+          this.changeFilter({ currentTarget: { dataset: { type: this.data.currentFilter } } })
+        })
+        if (callback) callback()
       })
-      
-      this.setData({ allReports: list, loadingReports: false }, () => {
-        this.changeFilter({ currentTarget: { dataset: { type: this.data.currentFilter } } })
-      })
-      
-      if (callback) callback()
     }).catch(err => {
       if (requestId !== this.reportsRequestId) return
       console.error('加载失败', err)
@@ -414,7 +426,7 @@ Page({
     })
   },
 
-  changeFilter: function (e) {
+    changeFilter: function (e) {
     const type = e.currentTarget.dataset.type
     let filteredList = this.data.allReports
     if (type !== 'all') {
@@ -451,11 +463,31 @@ Page({
     else likedIds = likedIds.filter(item => item !== id)
     wx.setStorageSync('likedReports', likedIds)
 
-    db.collection('reports').doc(id).update({
-      data: { likes: db.command.inc(newIsLiked ? 1 : -1) }
-    }).then(() => {
+    wx.cloud.callFunction({ name: 'familyInteractions', data: {
+      action: 'changeLike', targetType: 'report', targetId: id, delta: newIsLiked ? 1 : -1
+    } }).then(response => {
+      if (!response.result || !response.result.success) throw new Error((response.result && response.result.message) || '点赞更新失败')
+      const latest = this.data.allReports.slice()
+      const latestIndex = latest.findIndex(item => item._id === id)
+      if (latestIndex >= 0) latest[latestIndex].likes = response.result.likes
+      this.setData({ allReports: latest })
+      this.changeFilter({ currentTarget: { dataset: { type: this.data.currentFilter } } })
       if (newIsLiked) createLikeNotice('report', id, allReports[index]._openid)
-    }).catch(err => { console.error(err) })
+    }).catch(err => {
+      console.error('更新报备点赞失败：', err)
+      const latest = this.data.allReports.slice()
+      const latestIndex = latest.findIndex(item => item._id === id)
+      if (latestIndex >= 0) {
+        latest[latestIndex].isLiked = !newIsLiked
+        latest[latestIndex].likes = allReports[index].likes
+      }
+      this.setData({ allReports: latest })
+      this.changeFilter({ currentTarget: { dataset: { type: this.data.currentFilter } } })
+      wx.setStorageSync('likedReports', newIsLiked
+        ? likedIds.filter(item => item !== id)
+        : likedIds.concat(id))
+      wx.showToast({ title: '点赞没有保存成功，请重试', icon: 'none' })
+    })
   },
 
   deleteReport: function (e) {
@@ -467,13 +499,15 @@ Page({
       success: (res) => {
         if (res.confirm) {
           wx.showLoading({ title: '删除中...' })
-          db.collection('reports').doc(id).remove().then(() => {
+          wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteReport', id } }).then(response => {
+            const result = response && response.result
+            if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
             wx.hideLoading()
             wx.showToast({ title: '已删除', icon: 'success' })
             this.loadReports()
           }).catch(err => {
             wx.hideLoading()
-            wx.showModal({ title: '删除失败', content: '只能删除自己发的报备哦', showCancel: false })
+            wx.showModal({ title: '删除失败', content: err.message || '只能删除自己发的报备哦', showCancel: false })
           })
         }
       }

@@ -95,8 +95,8 @@
         <view class="post-location" wx:if="{{item.locationName}}" catchtap="openPostLocation" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.locationName}}">
           <image class="inline-icon" src="/images/icons/map-pinned.png" mode="aspectFit" /> {{item.locationName}}
         </view>
-        <view class="post-images" wx:if="{{item.images.length > 0}}">
-          <image wx:for="{{item.images}}" wx:for-item="postImage" wx:key="*this" class="post-image" src="{{postImage}}" mode="aspectFill" catchtap="previewPostImage" data-current="{{postImage}}" data-urls="{{item.images}}" />
+        <view class="post-images" wx:if="{{item.displayImages.length > 0}}">
+          <image wx:for="{{item.displayImages}}" wx:for-item="postImage" wx:key="*this" class="post-image" src="{{postImage}}" mode="aspectFill" catchtap="previewPostImage" data-current="{{postImage}}" data-urls="{{item.displayImages}}" />
         </view>
         <view class="post-actions">
           <view class="post-action-like {{item.isLiked ? 'liked' : ''}}" catchtap="togglePostLike" data-id="{{item._id}}" data-liked="{{item.isLiked}}">
@@ -113,7 +113,8 @@
     </view>
 
     <view class="posts-empty" wx:if="{{posts.length === 0}}">
-      <text>这一天还没有分享，留一个位置给日常小故事</text>
+      <text wx:if="{{familyId}}">这一天还没有分享，留一个位置给日常小故事</text>
+      <text wx:else>加入家庭后，这里会显示家人的分享</text>
     </view>
   </view>
 
@@ -158,8 +159,8 @@
         <text class="loc-text">{{item.location}}</text>
       </view>
 
-      <view class="card-images" wx:if="{{item.images.length > 0}}">
-        <image wx:for="{{item.images}}" wx:for-item="imgUrl" wx:key="*this" src="{{imgUrl}}" mode="aspectFill" class="card-image"></image>
+      <view class="card-images" wx:if="{{item.displayImages.length > 0}}">
+        <image wx:for="{{item.displayImages}}" wx:for-item="imgUrl" wx:key="*this" src="{{imgUrl}}" mode="aspectFill" class="card-image"></image>
       </view>
 
       <view class="card-footer">
@@ -172,7 +173,8 @@
   </view>
 
   <view class="reports-empty" wx:if="{{reports.length === 0}}">
-    <text>这一天还没有报备</text>
-    <button class="empty-btn" bindtap="goToPublish">去发布报备</button>
+    <text wx:if="{{familyId}}">这一天还没有报备</text>
+    <text wx:else>加入家庭后，这里会显示家人的报备</text>
+    <button class="empty-btn" wx:if="{{familyId}}" bindtap="goToPublish">去发布报备</button>
   </view>
 </view>

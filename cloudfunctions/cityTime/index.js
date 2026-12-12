@@ -15,7 +15,7 @@ function requestJson(url) {
         try { resolve(JSON.parse(body)) } catch (err) { reject(err) }
       })
     })
-    request.setTimeout(10000, () => request.destroy(new Error('城市服务连接超时')))
+    request.setTimeout(8000, () => request.destroy(new Error('城市服务连接超时')))
     request.on('error', reject)
   })
 }
@@ -102,15 +102,25 @@ async function loadHomeData(openid) {
   if (!ownMember || !ownMember.familyId) return { openid, own, familyId: '', members: [], familyMemberCount: 0, familyCityCount: 0 }
   const familyId = String(ownMember.familyId || '').trim()
   if (!familyId) return { openid: currentOpenid, own, familyId: '', members: [], familyMemberCount: 0, familyCityCount: 0 }
-  let memberResult, profileResult
+  let memberResult
   try {
     memberResult = await db.collection('family_members').where({ familyId }).limit(100).get()
-    profileResult = await db.collection('city_profiles').limit(100).get()
   } catch (err) {
     throw new Error(`getHomeData 查询家庭成员失败（familyId=${familyId}）：${err.message || err}`)
   }
+  const memberOpenids = (memberResult.data || []).map(member => member.openid).filter(Boolean)
+  const profileRows = []
+  try {
+    for (let offset = 0; offset < memberOpenids.length; offset += 100) {
+      const chunk = memberOpenids.slice(offset, offset + 100)
+      const profiles = await db.collection('city_profiles').where({ openid: db.command.in(chunk) }).limit(100).get()
+      profileRows.push.apply(profileRows, profiles.data || [])
+    }
+  } catch (err) {
+    throw new Error(`getHomeData 查询家庭城市资料失败（familyId=${familyId}）：${err.message || err}`)
+  }
   const profileMap = {}
-  profileResult.data.forEach(item => { profileMap[item.openid] = item })
+  profileRows.forEach(item => { profileMap[item.openid] = item })
   const membersWithCity = memberResult.data.map(member => {
     const profile = profileMap[member.openid] || member
     if (!profile.cityName || !profile.timeZone) return null

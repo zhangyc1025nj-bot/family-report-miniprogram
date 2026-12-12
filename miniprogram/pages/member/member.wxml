@@ -27,8 +27,8 @@
       <view wx:if="{{item.locationText}}" class="activity-location" catchtap="openLocation" data-latitude="{{item.latitude}}" data-longitude="{{item.longitude}}" data-name="{{item.locationText}}">
         <image class="location-icon" src="/images/icons/map-pinned.png" mode="aspectFit" /><text>{{item.locationText}}</text>
       </view>
-      <view wx:if="{{item.images && item.images.length}}" class="activity-images">
-        <image wx:for="{{item.images}}" wx:for-item="imageUrl" wx:key="*this" class="activity-image" src="{{imageUrl}}" mode="aspectFill" catchtap="previewImage" data-urls="{{item.images}}" data-current="{{imageUrl}}" />
+      <view wx:if="{{item.displayImages && item.displayImages.length}}" class="activity-images">
+        <image wx:for="{{item.displayImages}}" wx:for-item="imageUrl" wx:key="*this" class="activity-image" src="{{imageUrl}}" mode="aspectFill" catchtap="previewImage" data-urls="{{item.displayImages}}" data-current="{{imageUrl}}" />
       </view>
       <view class="activity-open">点开查看详情</view>
     </view>

@@ -7,8 +7,8 @@
     <text class="post-title">{{post.title}}</text>
     <view class="post-content">{{post.content}}</view>
     <view wx:if="{{post.locationName}}" class="location" bindtap="openLocation"><image class="inline-icon" src="/images/icons/map-pinned.png" mode="aspectFit" /> {{post.locationName}}</view>
-    <view class="image-list" wx:if="{{post.images && post.images.length}}">
-      <image wx:for="{{post.images}}" wx:key="*this" src="{{item}}" mode="widthFix" bindtap="previewImage" data-current="{{item}}" />
+    <view class="image-list" wx:if="{{post.displayImages && post.displayImages.length}}">
+      <image wx:for="{{post.displayImages}}" wx:key="*this" src="{{item}}" mode="widthFix" bindtap="previewImage" data-current="{{item}}" />
     </view>
     <view class="like-row" bindtap="toggleLike"><image class="like-heart-icon {{post.isLiked ? 'liked' : ''}}" src="/images/icons/heart.png" mode="aspectFit" /><text>{{post.likes || 0}} 赞</text></view>
   </view>

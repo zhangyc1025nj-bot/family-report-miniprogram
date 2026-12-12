@@ -1,4 +1,3 @@
-const db = wx.cloud.database()
 
 Page({
   data: {
@@ -42,31 +41,30 @@ Page({
     wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openRes => {
       const openid = openRes.result && openRes.result.openid
       if (!openid) throw new Error('无法识别当前微信用户')
-      return db.collection('family_members').where({ openid }).get().then(memberRes => {
-        const rows = memberRes.data || []
-        const cachedId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
-        const member = rows.find(row => cachedId && row.familyId === cachedId) || rows.find(row => row.familyId)
-        const familyId = member && member.familyId || ''
+      return wx.cloud.callFunction({ name: 'familyAccess', data: { action: 'context', familyId: wx.getStorageSync('myFamilyId') || '' } }).then(contextResponse => {
+        const membership = contextResponse && contextResponse.result
+        if (!membership || !membership.success) throw new Error((membership && membership.message) || '读取家庭失败')
+        const familyId = membership.familyId || ''
         if (familyId) {
           wx.setStorageSync('myFamilyId', familyId)
           wx.setStorageSync('myFamilyOpenid', openid)
         }
         this.setData({ familyId })
-        if (!familyId) return [{ data: [] }, { data: [] }, { data: [] }, { data: [] }]
-        return Promise.all([
-          db.collection('reports').where({ familyId, createTime: db.command.gte(start).and(db.command.lt(end)) }).get(),
-          db.collection('events').where({ familyId }).limit(100).get(),
-          db.collection('shipping_list').where({ familyId }).limit(100).get(),
-          db.collection('family_planner').where({ familyId, kind: 'shipment' }).limit(100).get().catch(() => ({ data: [] }))
-        ])
+        if (!familyId) return { data: { reports: [], events: [], shipping: [], planner: [] } }
+        return wx.cloud.callFunction({ name: 'familyRecords', data: { action: 'getCalendarData', year, month } }).then(response => {
+          const result = response && response.result
+          if (!result || !result.success) throw new Error((result && result.message) || '读取日历数据失败')
+          return { data: result }
+        })
       })
-    }).then(([reportRes, eventRes, shippingRes, plannerRes]) => {
+    }).then(response => {
       wx.hideLoading()
-      const plannerShips = (plannerRes.data || []).map(item => Object.assign({}, item, { date: item.deliveryDate, name: item.title, count: item.quantity }))
-      const shipping = (shippingRes.data || []).concat(plannerShips)
+      const result = response.data || {}
+      const plannerShips = (result.planner || []).map(item => Object.assign({}, item, { date: item.deliveryDate, name: item.title, count: item.quantity }))
+      const shipping = (result.shipping || []).concat(plannerShips)
       this.setData({
-        allReports: reportRes.data || [],
-        allEvents: eventRes.data || [],
+        allReports: result.reports || [],
+        allEvents: result.events || [],
         allShipping: shipping
       })
       this.generateCalendar()

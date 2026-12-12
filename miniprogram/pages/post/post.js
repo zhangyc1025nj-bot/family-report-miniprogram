@@ -1,4 +1,5 @@
 const db = wx.cloud.database()
+const { resolveFamilyMembership } = require('../../utils/family')
 
 Page({
   data: {
@@ -16,11 +17,9 @@ Page({
     wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openRes => {
       const openid = openRes.result && openRes.result.openid
       if (!openid) throw new Error('无法识别当前微信用户')
-      return db.collection('family_members').where({ openid }).get().then(memberRes => {
-        const rows = memberRes.data || []
-        const cachedId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
-        const member = rows.find(row => cachedId && row.familyId === cachedId) || rows.find(row => row.familyId)
-        const familyId = member && member.familyId || ''
+      const cachedId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
+      return resolveFamilyMembership(db, openid, cachedId).then(membership => {
+        const familyId = membership.familyId || ''
         this.setData({ familyId })
       })
     }).catch(err => {
@@ -116,18 +115,19 @@ Page({
     })
 
     Promise.all(uploadTasks)
-      .then(imageFileIDs => db.collection('posts').add({
-        data: {
-          title,
-          content,
-          familyId: this.data.familyId,
-          nickName,
-          images: imageFileIDs,
-          locationName: this.data.locationName,
-          latitude: this.data.latitude,
-          longitude: this.data.longitude,
-          createTime: db.serverDate()
-        }
+      .then(imageFileIDs => wx.cloud.callFunction({ name: 'familyContent', data: {
+        action: 'createPost',
+        title,
+        content,
+        nickName,
+        images: imageFileIDs,
+        locationName: this.data.locationName,
+        latitude: this.data.latitude,
+        longitude: this.data.longitude
+      } }).then(response => {
+        const result = response && response.result
+        if (!result || !result.success) throw new Error((result && result.message) || '分享发布失败')
+        return result
       }))
       .then(() => {
         wx.hideLoading()
@@ -139,7 +139,7 @@ Page({
         wx.hideLoading()
         this.setData({ submitting: false })
         console.error('发布帖子失败：', err)
-        wx.showModal({ title: '发布失败', content: err.errMsg || '请检查 posts 集合权限和网络。', showCancel: false })
+        wx.showModal({ title: '发布失败', content: err.message || err.errMsg || '请检查网络和云开发配置。', showCancel: false })
       })
   }
 })

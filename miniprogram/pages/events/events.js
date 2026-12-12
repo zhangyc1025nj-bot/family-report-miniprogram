@@ -1,4 +1,4 @@
-const db = wx.cloud.database()
+const { getFamilyMediaUrls, toDisplayImage } = require('../../utils/family-media')
 
 Page({
   data: {
@@ -40,6 +40,14 @@ Page({
     this.closeSupplyWatchers()
   },
 
+  callFamilyRecords: function (data) {
+    return wx.cloud.callFunction({ name: 'familyRecords', data: data }).then(response => {
+      const result = response && response.result
+      if (!result || !result.success) throw new Error((result && result.message) || '家庭记录操作失败')
+      return result
+    })
+  },
+
   switchSupplyTab: function (e) {
     // 仅切换视图；建议数据只在进入页面或发生写入时加载。
     this.setData({ supplyTab: e.currentTarget.dataset.tab })
@@ -52,35 +60,24 @@ Page({
   loadSupplyContext: function () {
     this.closeSupplyWatchers()
     this.setData({ supplyLoading: true })
-
-    return wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openRes => {
-      const openid = openRes.result && openRes.result.openid
-      if (!openid) throw new Error('没有获取到当前微信用户信息')
-      const cachedOpenid = wx.getStorageSync('myFamilyOpenid')
-      const cachedFamilyId = cachedOpenid === openid ? wx.getStorageSync('myFamilyId') : ''
-
-      return db.collection('family_members').where({ openid }).get().then(memberRes => {
-        const memberRecords = memberRes.data || []
-        const matchedMember = cachedFamilyId
-          ? memberRecords.find(item => item.familyId === cachedFamilyId)
-          : memberRecords[0]
-        const familyId = (matchedMember && matchedMember.familyId) || cachedFamilyId
-
-        if (!familyId) {
-          this.setData({ supplyOpenid: openid, supplyFamilyId: '', supplyLoading: false, suggestions: [], rankedSuggestions: [], podiumSuggestions: [], lowerRankSuggestions: [] })
-          wx.showToast({ title: '请先加入一个家庭', icon: 'none' })
-          return
-        }
-
-        const member = matchedMember || {}
-        const nickName = wx.getStorageSync('myNickName') || member.name || '家人'
-        const avatarUrl = wx.getStorageSync('myAvatarUrl') || member.avatarUrl || '/images/icons/avatar.png'
-        wx.setStorageSync('myFamilyId', familyId)
-        wx.setStorageSync('myFamilyOpenid', openid)
-        this.setData({ supplyOpenid: openid, supplyFamilyId: familyId, supplyNickName: nickName, supplyAvatarUrl: avatarUrl })
-        this.loadSupplySuggestions()
-        this.startSupplyWatchers(familyId)
-      })
+    return wx.cloud.callFunction({ name: 'familyAccess', data: { action: 'context' } }).then(response => {
+      const result = response && response.result
+      if (!result || !result.success) throw new Error((result && result.message) || '读取家庭失败')
+      const familyId = result.familyId || ''
+      const openid = (result.ownRows || []).length ? result.ownRows[0].openid : ''
+      const member = (result.rows || []).find(item => item.openid === openid) || {}
+      if (!familyId) {
+        this.setData({ supplyOpenid: openid, supplyFamilyId: '', supplyLoading: false, suggestions: [], rankedSuggestions: [], podiumSuggestions: [], lowerRankSuggestions: [] })
+        wx.showToast({ title: '请先加入一个家庭', icon: 'none' })
+        return
+      }
+      const nickName = wx.getStorageSync('myNickName') || member.name || '家人'
+      const avatarUrl = wx.getStorageSync('myAvatarUrl') || member.avatarUrl || '/images/icons/avatar.png'
+      wx.setStorageSync('myFamilyId', familyId)
+      wx.setStorageSync('myFamilyOpenid', openid)
+      this.setData({ supplyOpenid: openid, supplyFamilyId: familyId, supplyNickName: nickName, supplyAvatarUrl: avatarUrl })
+      this.loadSupplySuggestions()
+      this.startSupplyWatchers()
     }).catch(err => {
       console.error('初始化补给建议失败：', err)
       this.setData({ supplyLoading: false })
@@ -88,42 +85,28 @@ Page({
     })
   },
 
-  loadSupplySuggestions: function () {
-    const familyId = this.data.supplyFamilyId
-    if (!familyId) return Promise.resolve()
-
-    return Promise.all([
-      db.collection('supply_suggestions').where({ familyId }).orderBy('createTime', 'asc').limit(100).get(),
-      db.collection('supply_suggestion_votes').where({ familyId }).limit(1000).get()
-    ]).then(results => {
-      const records = results[0].data || []
-      const votes = results[1].data || []
+    loadSupplySuggestions: function () {
+    if (!this.data.supplyFamilyId) return Promise.resolve()
+    return this.callFamilyRecords({ action: 'getSupplySuggestions' }).then(result => {
+      const records = result.suggestions || []
+      const votes = result.votes || []
       const voteCounts = {}
       const myVotes = {}
-
       votes.forEach(vote => {
         voteCounts[vote.suggestionId] = (voteCounts[vote.suggestionId] || 0) + 1
         if (vote.openid === this.data.supplyOpenid) myVotes[vote.suggestionId] = true
       })
-
-      const suggestions = records.map(item => Object.assign({}, item, {
-        voteCount: voteCounts[item._id] || 0,
-        hasVoted: !!myVotes[item._id],
-        isMine: item.submitterOpenid === this.data.supplyOpenid,
-        avatarUrl: item.avatarUrl || '/images/icons/avatar.png',
-        timeValue: item.createTime && item.createTime.getTime ? item.createTime.getTime() : 0
-      }))
-
-      suggestions.sort((a, b) => b.voteCount - a.voteCount || a.timeValue - b.timeValue)
-      const rankedSuggestions = suggestions.slice(0, 5).map((item, index) => Object.assign({}, item, { rank: index + 1 }))
-      const podiumSuggestions = [rankedSuggestions[1], rankedSuggestions[0], rankedSuggestions[2]].filter(Boolean)
-
-      this.setData({
-        suggestions,
-        rankedSuggestions,
-        podiumSuggestions,
-        lowerRankSuggestions: rankedSuggestions.filter(item => item.rank > 3),
-        supplyLoading: false
+      return getFamilyMediaUrls(records.map(item => ({ type: 'supplySuggestion', id: item._id }))).then(urls => {
+        const suggestions = records.map(item => Object.assign({}, item, {
+          voteCount: voteCounts[item._id] || 0,
+          hasVoted: !!myVotes[item._id],
+          isMine: item.submitterOpenid === this.data.supplyOpenid,
+          avatarUrl: toDisplayImage(item.avatarUrl, urls) || '/images/icons/avatar.png',
+          timeValue: item.createTime && item.createTime.getTime ? item.createTime.getTime() : new Date(item.createTime).getTime() || 0
+        }))
+        suggestions.sort((a, b) => b.voteCount - a.voteCount || a.timeValue - b.timeValue)
+        const rankedSuggestions = suggestions.slice(0, 5).map((item, index) => Object.assign({}, item, { rank: index + 1 }))
+        this.setData({ suggestions, rankedSuggestions, podiumSuggestions: [rankedSuggestions[1], rankedSuggestions[0], rankedSuggestions[2]].filter(Boolean), lowerRankSuggestions: rankedSuggestions.filter(item => item.rank > 3), supplyLoading: false })
       })
     }).catch(err => {
       console.error('加载补给建议失败：', err)
@@ -132,43 +115,28 @@ Page({
     })
   },
 
-  startSupplyWatchers: function (familyId) {
-    if (typeof db.collection('supply_suggestions').where({ familyId }).watch !== 'function') return
-    const refresh = () => {
-      clearTimeout(this.supplyRefreshTimer)
-      this.supplyRefreshTimer = setTimeout(() => this.loadSupplySuggestions(), 250)
-    }
-    try {
-      this.suggestionWatcher = db.collection('supply_suggestions').where({ familyId }).watch({ onChange: refresh, onError: err => console.warn('补给建议实时监听不可用：', err) })
-      this.suggestionVoteWatcher = db.collection('supply_suggestion_votes').where({ familyId }).watch({ onChange: refresh, onError: err => console.warn('投票实时监听不可用：', err) })
-    } catch (err) {
-      console.warn('补给建议实时监听不可用：', err)
-    }
+    startSupplyWatchers: function () {
+    this.closeSupplyWatchers()
+    this.supplyRefreshTimer = setInterval(() => {
+      if (this.data.supplyFamilyId) this.loadSupplySuggestions()
+    }, 30000)
   },
 
-  closeSupplyWatchers: function () {
-    clearTimeout(this.supplyRefreshTimer)
-    if (this.suggestionWatcher && this.suggestionWatcher.close) this.suggestionWatcher.close()
-    if (this.suggestionVoteWatcher && this.suggestionVoteWatcher.close) this.suggestionVoteWatcher.close()
-    this.suggestionWatcher = null
-    this.suggestionVoteWatcher = null
+    closeSupplyWatchers: function () {
+    if (this.supplyRefreshTimer) clearInterval(this.supplyRefreshTimer)
+    this.supplyRefreshTimer = null
   },
 
-  addSuggestion: function () {
+    addSuggestion: function () {
     const text = (this.data.suggestionInput || '').trim()
     if (!text) return wx.showToast({ title: '先填写补给物品或内容', icon: 'none' })
     if (!this.data.supplyFamilyId || !this.data.supplyOpenid) return wx.showToast({ title: '请先加入一个家庭', icon: 'none' })
 
     wx.showLoading({ title: '正在添加' })
-    db.collection('supply_suggestions').add({
-      data: {
-        familyId: this.data.supplyFamilyId,
-        text,
-        submitterOpenid: this.data.supplyOpenid,
-        nickName: this.data.supplyNickName,
-        avatarUrl: this.data.supplyAvatarUrl,
-        createTime: db.serverDate()
-      }
+    this.callFamilyRecords({
+      action: 'addSuggestion', text: text,
+      nickName: this.data.supplyNickName,
+      avatarUrl: this.data.supplyAvatarUrl
     }).then(() => {
       wx.hideLoading()
       this.setData({ suggestionInput: '' })
@@ -186,17 +154,17 @@ Page({
     if (!suggestion || suggestion.hasVoted) return
 
     // 每位用户对同一建议使用固定投票文档 ID；重复点击或并发请求都不会重复计票。
-    const voteId = `${suggestion._id}_${this.data.supplyOpenid}`
-    db.collection('supply_suggestion_votes').doc(voteId).set({
-      data: {
-        familyId: this.data.supplyFamilyId,
-        suggestionId: suggestion._id,
-        openid: this.data.supplyOpenid,
-        nickName: this.data.supplyNickName,
-        votedAt: db.serverDate()
-      }
+    this.callFamilyRecords({
+      action: 'voteSuggestion',
+      suggestionId: suggestion._id,
+      nickName: this.data.supplyNickName
     }).then(() => {
-      this.setData({ [`suggestions[${this.data.suggestions.findIndex(item => item._id === suggestion._id)}].hasVoted`]: true })
+      const suggestionIndex = this.data.suggestions.findIndex(item => item._id === suggestion._id)
+      if (suggestionIndex >= 0) {
+        const suggestions = this.data.suggestions.slice()
+        suggestions[suggestionIndex] = Object.assign({}, suggestions[suggestionIndex], { hasVoted: true })
+        this.setData({ suggestions: suggestions })
+      }
       wx.showToast({ title: '投票成功', icon: 'success' })
       this.loadSupplySuggestions()
     }).catch(err => {
@@ -214,7 +182,7 @@ Page({
       confirmColor: '#b34f43',
       success: res => {
         if (!res.confirm) return
-        db.collection('supply_suggestions').doc(suggestion._id).remove().then(() => {
+        this.callFamilyRecords({ action: 'deleteSuggestion', id: suggestion._id }).then(() => {
           wx.showToast({ title: '已删除', icon: 'success' })
           this.loadSupplySuggestions()
         }).catch(err => {
@@ -231,11 +199,10 @@ Page({
 
   // ========= 事件逻辑 =========
   loadEvents: function () {
-    const familyId = this.data.supplyFamilyId
-    if (!familyId) { this.setData({ events: [] }); return }
-    db.collection('events').where({ familyId }).limit(100).get().then(res => {
+    if (!this.data.supplyFamilyId) { this.setData({ events: [] }); return Promise.resolve() }
+    return this.callFamilyRecords({ action: 'getEventsAndShipping' }).then(result => {
       const today = new Date()
-      today.setHours(0,0,0,0)
+      today.setHours(0, 0, 0, 0)
       const toLocalDate = value => {
         if (!value) return null
         if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
@@ -246,23 +213,19 @@ Page({
         if (Number.isNaN(parsed.getTime())) return null
         return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())
       }
-      const list = res.data.map(e => {
-        const eventDate = toLocalDate(e.date || e.eventDate)
-        const daysLeft = eventDate
-          ? Math.round((eventDate.getTime() - today.getTime()) / 86400000)
-          : -1
-        const title = e.title || e.name || ''
+      const list = (result.events || []).map(item => {
+        const eventDate = toLocalDate(item.date || item.eventDate)
+        const daysLeft = eventDate ? Math.round((eventDate.getTime() - today.getTime()) / 86400000) : -1
+        const title = item.title || item.name || ''
         const inferredFlight = /飞|航班|机票|登机|起飞/.test(title)
-        const eventType = e.eventType
-          ? (e.eventType === 'flight' || e.eventType === '航班' ? 'flight' : 'other')
-          : (inferredFlight ? 'flight' : 'other')
-        return { ...e, eventType, eventTypeText: eventType === 'flight' ? '航班' : '其他', eventIcon: eventType === 'flight' ? '/images/icons/plane-takeoff.png' : '/images/icons/star.png', daysLeft }
-      }).filter(e => e.daysLeft > 0)
+        const eventType = item.eventType ? (item.eventType === 'flight' || item.eventType === '航班' ? 'flight' : 'other') : (inferredFlight ? 'flight' : 'other')
+        return Object.assign({}, item, { eventType, eventTypeText: eventType === 'flight' ? '航班' : '其他', eventIcon: eventType === 'flight' ? '/images/icons/plane-takeoff.png' : '/images/icons/star.png', daysLeft })
+      }).filter(item => item.daysLeft > 0)
       this.setData({ events: list })
-    })
+    }).catch(err => { console.error('加载重要事件失败：', err); wx.showToast({ title: '事件加载失败', icon: 'none' }) })
   },
 
-  selectEventType: function (e) {
+    selectEventType: function (e) {
     this.setData({ selectedEventType: e.currentTarget.dataset.type })
   },
 
@@ -277,63 +240,47 @@ Page({
     if (!this.data.newEventTitle || !this.data.newEventDate) {
       return wx.showToast({ title: '请填完整', icon: 'none' })
     }
-    db.collection('events').add({
-      data: {
-        title: this.data.newEventTitle,
-        date: this.data.newEventDate,
-        familyId: this.data.supplyFamilyId,
-        eventType: this.data.selectedEventType,
-        createTime: db.serverDate()
-      }
+    this.callFamilyRecords({
+      action: 'addEvent',
+      title: this.data.newEventTitle,
+      date: this.data.newEventDate,
+      eventType: this.data.selectedEventType
     }).then(() => {
       wx.showToast({ title: '已添加', icon: 'success' })
       this.setData({ newEventTitle: '', newEventDate: '', selectedEventType: 'flight' })
       this.loadEvents()
+    }).catch(err => {
+      console.error('添加重要事件失败：', err)
+      wx.showToast({ title: err.message || '添加失败，请重试', icon: 'none' })
     })
   },
 
   // ========= 海运清单逻辑 =========
   loadShippingList: function () {
-    if (!this.data.supplyFamilyId) { this.setData({ shippingList: [] }); return }
-    db.collection('shipping_list')
-      .where({ familyId: this.data.supplyFamilyId })
-      .orderBy('createTime', 'asc')
-      .get()
-      .then(res => {
-        const shippingList = (res.data || []).map(item => Object.assign({}, item, {
-          done: item.done === true || item.done === 'true' || item.done === 1
-        }))
-        this.setData({ shippingList })
-      })
-      .catch(err => {
-        console.error('加载海运清单失败：', err)
-        wx.showToast({ title: '清单加载失败', icon: 'none' })
-      })
+    if (!this.data.supplyFamilyId) { this.setData({ shippingList: [] }); return Promise.resolve() }
+    return this.callFamilyRecords({ action: 'getEventsAndShipping' }).then(result => {
+      const shippingList = (result.shipping || []).map(item => Object.assign({}, item, { done: item.done === true || item.done === 'true' || item.done === 1 }))
+      this.setData({ shippingList })
+    }).catch(err => {
+      console.error('加载海运清单失败：', err)
+      wx.showToast({ title: '清单加载失败', icon: 'none' })
+    })
   },
 
-  // 1. 新增一行（全是空的）
+    // 1. 新增一行（全是空的）
   addShippingRow: function () {
     if (!this.data.supplyFamilyId) {
       wx.showToast({ title: '请先加入家庭，再添加共享海运清单', icon: 'none' })
       return
     }
     const nickName = wx.getStorageSync('myNickName') || '家人'
-    db.collection('shipping_list').add({
-      data: {
-        category: '',
-        name: '',
-        count: '',
-        date: '',
-        address: '',
-        nickName: nickName,
-        familyId: this.data.supplyFamilyId,
-        done: false,
-        createTime: db.serverDate()
-      }
-    }).then(() => {
+    this.callFamilyRecords({ action: 'addShippingItem', nickName: nickName }).then(() => {
       this.loadShippingList()
       // 提示用户点单元格去填内容
       wx.showToast({ title: '已新增，请点击单元格填写', icon: 'none' })
+    }).catch(err => {
+      console.error('新增海运清单失败：', err)
+      wx.showToast({ title: err.message || '新增失败，请重试', icon: 'none' })
     })
   },
 
@@ -353,13 +300,13 @@ Page({
           const currentUser = wx.getStorageSync('myNickName') || '家人'
           
           // 更新数据库，并且把【编辑人】改成当前修改的人
-          db.collection('shipping_list').doc(id).update({
-            data: {
-              [field]: newVal,
-              nickName: currentUser // 👈 自动更新编辑人
-            }
-          }).then(() => {
+          const updateData = { action: 'updateShippingItem', id: id, nickName: currentUser }
+          updateData[field] = newVal
+          this.callFamilyRecords(updateData).then(() => {
             this.loadShippingList()
+          }).catch(err => {
+            console.error('修改海运清单失败：', err)
+            wx.showToast({ title: '修改失败，请重试', icon: 'none' })
           })
         }
       }
@@ -372,13 +319,11 @@ Page({
     const newDate = e.detail.value
     const currentUser = wx.getStorageSync('myNickName') || '家人'
     
-    db.collection('shipping_list').doc(id).update({
-      data: {
-        date: newDate,
-        nickName: currentUser
-      }
-    }).then(() => {
+    this.callFamilyRecords({ action: 'updateShippingItem', id: id, date: newDate, nickName: currentUser }).then(() => {
       this.loadShippingList()
+    }).catch(err => {
+      console.error('修改海运日期失败：', err)
+      wx.showToast({ title: '修改失败，请重试', icon: 'none' })
     })
   },
 
@@ -392,13 +337,16 @@ Page({
     const nextDone = !previousDone
 
     // 先按当前行的 _id 更新界面，不重新排序，勾选框留在用户点的那一行。
-    this.setData({ [`shippingList[${index}].done`]: nextDone })
+    const updatePath = 'shippingList[' + index + '].done'
+    const updateData = {}
+    updateData[updatePath] = nextDone
+    this.setData(updateData)
 
-    db.collection('shipping_list').doc(id).update({
-      data: { done: nextDone }
-    }).catch(err => {
+    this.callFamilyRecords({ action: 'updateShippingItem', id: id, done: nextDone }).catch(err => {
       console.error('更新打包状态失败：', err)
-      this.setData({ [`shippingList[${index}].done`]: previousDone })
+      const rollbackData = {}
+      rollbackData[updatePath] = previousDone
+      this.setData(rollbackData)
       wx.showToast({ title: '更新失败，请重试', icon: 'none' })
     })
   },
@@ -412,8 +360,11 @@ Page({
       confirmColor: '#8b1a1a',
       success: (res) => {
         if (res.confirm) {
-          db.collection('shipping_list').doc(id).remove().then(() => {
+          this.callFamilyRecords({ action: 'deleteShippingItem', id: id }).then(() => {
             this.loadShippingList()
+          }).catch(err => {
+            console.error('删除海运清单失败：', err)
+            wx.showToast({ title: '删除失败，请重试', icon: 'none' })
           })
         }
       }

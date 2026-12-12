@@ -1,5 +1,6 @@
 const db = wx.cloud.database()
 const { resolveFamilyMembership } = require('../../utils/family')
+const { getFamilyMediaUrls, toDisplayImage } = require('../../utils/family-media')
 
 Page({
   data: {
@@ -76,7 +77,7 @@ Page({
         wx.setStorageSync('myFamilyOpenid', openid)
         this.setData({ myFamilyId: familyId, familyLoading: false, familyLoadError: false, familyDataIssue: false })
         this._familyLoadComplete = true
-        return this.loadMembers(familyId, silent)
+        return this.loadMembers(familyId, silent, result.members || [])
       } else if (result.orphanRows && result.orphanRows.length) {
         this.setData({ familyLoading: false, familyLoadError: false, familyDataIssue: true, myFamilyId: '' })
         this._familyLoadComplete = true
@@ -97,12 +98,20 @@ Page({
     })
   },
 
-  loadMembers: function (familyId, silent) {
-    // 只读取同一个家庭ID下的成员
-    return db.collection('family_members').where({ familyId: familyId }).get().then(res => {
+  loadMembers: function (familyId, silent, providedRows) {
+    // 成员资料由服务端按当前用户的家庭关系返回，客户端不直接读取成员集合。
+    const rowsPromise = Array.isArray(providedRows)
+      ? Promise.resolve(providedRows)
+      : wx.cloud.callFunction({ name: 'familyAccess', data: { action: 'context', familyId } }).then(response => {
+        const context = response && response.result
+        if (!context || !context.success || context.familyId !== familyId) throw new Error('无法读取当前家庭成员')
+        return context.rows || []
+      })
+    return rowsPromise.then(rows => {
       if (!silent) wx.hideLoading()
-      const normalized = (res.data || []).map(item => Object.assign({}, item, {
-        avatarUrl: item.avatarUrl || '/images/icons/avatar.png',
+      return getFamilyMediaUrls(rows.filter(item => item.openid).map(item => ({ type: 'member', id: item.openid }))).then(urls => {
+      const normalized = rows.map(item => Object.assign({}, item, {
+        avatarUrl: toDisplayImage(item.avatarUrl, urls) || '/images/icons/avatar.png',
         relationship: item.relationship || '家庭成员',
         name: item.name || '家人'
       }))
@@ -115,6 +124,7 @@ Page({
       const members = Object.keys(memberMap).map(key => memberMap[key])
       this.setData({ members })
       this.loadHotSearch(familyId, members)
+      })
     }).catch(err => {
       if (!silent) wx.hideLoading()
       console.error(err)
@@ -197,77 +207,61 @@ Page({
     }
 
     const periods = this.getHotPeriods()
-    const command = db.command
     this.setData({ hotLoading: true, hotWeekLabel: periods.hotWeekLabel })
     this.scheduleHotRefresh()
 
-    const weeklyRange = {
-      familyId,
-      createTime: command.gte(periods.weekStart).and(command.lt(periods.weekEnd))
-    }
-    Promise.all([
-      this.fetchAllPages(() => db.collection('reports').where(weeklyRange).orderBy('createTime', 'desc')),
-      this.fetchAllPages(() => db.collection('posts').where(weeklyRange).orderBy('createTime', 'desc'))
-    ]).then(([allReports, allPosts]) => {
-      // 热搜直接按 familyId 查询，榜单范围与首页家庭动态、家庭日历保持一致。
-      const reports = allReports || []
-      const posts = allPosts || []
-      if (!reports.length && !posts.length) {
-        this.setData({ dailyHot: [], weeklyHot: [], hotLoading: false })
-        this.showHotTabData(this.data.hotTab, [])
-        return
+    // 云函数从当前登录用户的服务端家庭关系取 familyId，客户端不能指定其他家庭读取热搜。
+    wx.cloud.callFunction({
+      name: 'familyContent',
+      data: {
+        action: 'getHotSearch',
+        startTime: periods.weekStart.getTime(),
+        endTime: periods.weekEnd.getTime()
+      }
+    }).then(response => {
+      const result = response && response.result
+      if (!result || !result.success) {
+        throw new Error((result && result.message) || '家庭热搜读取失败')
       }
 
-      const makeChunks = (items) => {
-        const ids = items.map(item => item._id)
-        const chunks = []
-        for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100))
-        return chunks
-      }
-      const reportCommentQueries = makeChunks(reports).map(ids => this.fetchAllPages(() => db.collection('comments').where({ familyId, reportId: command.in(ids) })))
-      const postCommentQueries = makeChunks(posts).map(ids => this.fetchAllPages(() => db.collection('comments').where({ familyId, postId: command.in(ids) })))
+      const reports = result.reports || []
+      const posts = result.posts || []
+      const makeHotItem = (item, kind) => {
+        const createdAt = item.createTime instanceof Date ? item.createTime : new Date(item.createTime)
+        const timeValue = createdAt.getTime()
+        const likes = Math.max(0, Number(item.likes) || 0)
+        const comments = Math.max(0, Number(item.commentCount) || 0)
+        const rawSummary = kind === 'post' && item.title
+          ? item.title + '：' + (item.content || '')
+          : (item.content || '')
 
-      return Promise.all([Promise.all(reportCommentQueries), Promise.all(postCommentQueries)]).then(([reportCommentGroups, postCommentGroups]) => {
-        const reportCommentCounts = {}
-        const postCommentCounts = {}
-        reportCommentGroups.forEach(group => (group || []).forEach(comment => {
-          reportCommentCounts[comment.reportId] = (reportCommentCounts[comment.reportId] || 0) + 1
-        }))
-        postCommentGroups.forEach(group => (group || []).forEach(comment => {
-          postCommentCounts[comment.postId] = (postCommentCounts[comment.postId] || 0) + 1
-        }))
-
-        const makeHotItem = (item, kind) => {
-          const createdAt = item.createTime instanceof Date ? item.createTime : new Date(item.createTime)
-          const timeValue = createdAt.getTime()
-          const likes = Math.max(0, Number(item.likes) || 0)
-          const comments = kind === 'report' ? (reportCommentCounts[item._id] || 0) : (postCommentCounts[item._id] || 0)
-          const rawSummary = kind === 'post' && item.title
-            ? `${item.title}：${item.content || ''}`
-            : (item.content || '')
-          return Object.assign({}, item, {
-            kind,
-            hotKey: `${kind}_${item._id}`,
-            kindText: kind === 'post' ? '今日分享' : '报备',
-            hot: likes + comments,
-            likes,
-            comments,
-            timeValue,
-            timeText: this.formatHotTime(createdAt),
-            summary: rawSummary.replace(/\s+/g, ' ').trim() || '（没有文字内容）'
-          })
-        }
-        const weekItems = reports.map(item => makeHotItem(item, 'report'))
-          .concat(posts.map(item => makeHotItem(item, 'post')))
-          .filter(item => !isNaN(item.timeValue))
-
-        const sortByHot = (a, b) => b.hot - a.hot || a.timeValue - b.timeValue
-        const dailyItems = weekItems.filter(item => item.timeValue >= periods.todayStart.getTime() && item.timeValue <= periods.nowTime && item.timeValue < periods.todayEnd.getTime()).sort(sortByHot).slice(0, 10)
-        const weeklyItems = weekItems.sort(sortByHot).slice(0, 10)
-        this.setData({ dailyHot: dailyItems, weeklyHot: weeklyItems, hotLoading: false }, () => {
-          const activeItems = this.data.hotTab === 'daily' ? this.data.dailyHot : this.data.weeklyHot
-          this.showHotTabData(this.data.hotTab, activeItems)
+        return Object.assign({}, item, {
+          kind: kind,
+          hotKey: kind + '_' + item._id,
+          kindText: kind === 'post' ? '今日分享' : '报备',
+          hot: likes + comments,
+          likes: likes,
+          comments: comments,
+          timeValue: timeValue,
+          timeText: this.formatHotTime(createdAt),
+          summary: rawSummary.replace(/\s+/g, ' ').trim() || '（没有文字内容）'
         })
+      }
+
+      const weekItems = reports.map(item => makeHotItem(item, 'report'))
+        .concat(posts.map(item => makeHotItem(item, 'post')))
+        .filter(item => !isNaN(item.timeValue))
+
+      const sortByHot = (a, b) => b.hot - a.hot || a.timeValue - b.timeValue
+      const dailyItems = weekItems
+        .filter(item => item.timeValue >= periods.todayStart.getTime() && item.timeValue <= periods.nowTime && item.timeValue < periods.todayEnd.getTime())
+        .sort(sortByHot)
+        .slice(0, 10)
+      const weeklyItems = weekItems.sort(sortByHot).slice(0, 10)
+
+      this.setData({ dailyHot: dailyItems, weeklyHot: weeklyItems, hotLoading: false }, () => {
+        const activeItems = this.data.hotTab === 'daily' ? this.data.dailyHot : this.data.weeklyHot
+        this.showHotTabData(this.data.hotTab, activeItems)
       })
     }).catch(err => {
       console.error('加载热搜榜失败：', err)

@@ -1,4 +1,6 @@
 const db = wx.cloud.database()
+const { getFamilyMediaUrls, toDisplayImage } = require('../../utils/family-media')
+const { resolveFamilyMembership } = require('../../utils/family')
 
 Page({
   data: {
@@ -60,21 +62,23 @@ Page({
     wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openidRes => {
       const openid = openidRes.result && openidRes.result.openid
       if (!openid) throw new Error('没有获取到当前用户')
-      return db.collection('family_members').where({ openid }).get().then(ownRes => {
-        const cachedFamilyId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
-        const ownMember = (ownRes.data || []).find(item => cachedFamilyId && item.familyId === cachedFamilyId) || (ownRes.data || [])[0]
-        if (!ownMember || !ownMember.familyId) return { openid, familyId: '', members: [] }
-        wx.setStorageSync('myFamilyId', ownMember.familyId)
+      const cachedFamilyId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
+      return resolveFamilyMembership(db, openid, cachedFamilyId).then(membership => {
+        const familyId = membership.familyId || ''
+        if (!familyId) return { openid, familyId: '', members: [] }
+        wx.setStorageSync('myFamilyId', familyId)
         wx.setStorageSync('myFamilyOpenid', openid)
-        return db.collection('family_members').where({ familyId: ownMember.familyId }).get().then(memberRes => ({
+        return Promise.resolve(membership.members || []).then(rows => {
+          return getFamilyMediaUrls(rows.filter(member => member.openid).map(member => ({ type: 'member', id: member.openid }))).then(urls => ({
           openid,
-          familyId: ownMember.familyId,
-          members: (memberRes.data || []).map(member => ({
+          familyId,
+          members: rows.map(member => ({
             openid: member.openid,
             nickName: member.openid === openid ? (wx.getStorageSync('myNickName') || member.name || '我') : (member.name || member.nickName || '家人'),
-            avatarUrl: member.avatarUrl || '/images/icons/avatar.png'
+            avatarUrl: toDisplayImage(member.avatarUrl, urls) || '/images/icons/avatar.png'
           })).filter(member => !!member.openid)
-        }))
+          }))
+        })
       })
     }).then(result => {
       const filtered = this.filterMentionMembers(result.members, this.data.mentionQuery)
@@ -264,7 +268,6 @@ Page({
       .then(fileIDs => {
         const dataToSave = {
           type: selectedType,
-          familyId: this.data.familyId,
           content,
           nickName,
           location: locationName,
@@ -280,13 +283,14 @@ Page({
           mentionedOpenids: Array.from(new Set(this.data.mentionRanges.map(item => item.openid).filter(Boolean)))
         }
 
-        if (editId) {
-          return db.collection('reports').doc(editId).update({ data: dataToSave })
-        }
-
-        dataToSave.likes = 0
-        dataToSave.createTime = db.serverDate()
-        return db.collection('reports').add({ data: dataToSave })
+        return wx.cloud.callFunction({ name: 'familyContent', data: Object.assign({}, dataToSave, {
+          action: 'saveReport',
+          id: editId
+        }) }).then(response => {
+          const result = response && response.result
+          if (!result || !result.success) throw new Error((result && result.message) || '报备保存失败')
+          return result
+        })
       })
       .then(() => {
         wx.hideLoading()
@@ -311,7 +315,7 @@ Page({
         console.error('报备保存失败：', err)
         wx.showModal({
           title: '操作失败',
-          content: (err && err.errMsg) || '请检查网络和云开发配置。',
+          content: (err && (err.message || err.errMsg)) || '请检查网络和云开发配置。',
           showCancel: false
         })
       })

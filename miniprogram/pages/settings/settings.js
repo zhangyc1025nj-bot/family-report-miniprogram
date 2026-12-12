@@ -49,22 +49,18 @@ Page({
         wx.setStorageSync('myFamilyId', familyId)
         wx.setStorageSync('myFamilyOpenid', openid)
         this.setData({ familyId })
-        return Promise.all([
-          db.collection('families').where({ familyId }).get(),
-          db.collection('family_members').where({ familyId }).get()
-        ]).then(([familyRes, membersRes]) => {
-          const family = (familyRes.data || [])[0] || {}
-          const uniqueMembers = {}
-          ;(membersRes.data || []).forEach(member => {
-            uniqueMembers[member.openid || `row_${member._id}`] = true
-          })
-          this.setData({
-            familyInviteCode: family.inviteCode ? String(family.inviteCode) : '',
-            familyMemberCount: Object.keys(uniqueMembers).length,
-            familyLoading: false,
-            familyLoadError: false,
-            familyDataIssue: false
-          })
+        const family = result.family || {}
+        const members = result.members || []
+        const uniqueMembers = {}
+        members.forEach(member => {
+          uniqueMembers[member.openid || `row_${member._id}`] = true
+        })
+        this.setData({
+          familyInviteCode: family.inviteCode ? String(family.inviteCode) : '',
+          familyMemberCount: Object.keys(uniqueMembers).length,
+          familyLoading: false,
+          familyLoadError: false,
+          familyDataIssue: false
         })
       })
     }).catch(err => {
@@ -89,38 +85,15 @@ Page({
     if (!nickName) { wx.showToast({ title: '请先完善个人昵称', icon: 'none' }); return }
     this.setData({ familyBusy: true })
     wx.showLoading({ title: '创建家庭…' })
-    const inviteCode = `${Math.floor(100000 + Math.random() * 900000)}`
-    const familyId = `fam_${Date.now()}_${Math.floor(Math.random() * 1000)}`
-    db.collection('family_members').where({ openid: this.data.myOpenid }).get().then(res => {
-      const existingRows = res.data || []
-      if (existingRows.some(row => row.familyId)) {
-        const err = new Error('已检测到现有家庭成员记录')
-        err.code = 'FAMILY_ALREADY_EXISTS'
-        throw err
-      }
-      return db.collection('families').add({
-        data: { familyId, inviteCode, creator: this.data.myOpenid, createTime: db.serverDate() }
-      }).then(() => existingRows)
-    }).then(existingRows => {
-      if (existingRows && existingRows.length) {
-        return db.collection('family_members').doc(existingRows[0]._id).update({ data: {
-          familyId,
-          name: nickName,
-          avatarUrl: wx.getStorageSync('myAvatarUrl') || '/images/icons/avatar.png',
-          relationship: '家庭成员'
-        } })
-      }
-      return db.collection('family_members').add({
-      data: {
-        familyId,
-        openid: this.data.myOpenid,
-        name: nickName,
-        avatarUrl: wx.getStorageSync('myAvatarUrl') || '/images/icons/avatar.png',
-        relationship: '家庭成员',
-        joinTime: db.serverDate()
-      }
-      })
-    }).then(() => {
+    wx.cloud.callFunction({ name: 'familyAccess', data: {
+      action: 'create',
+      nickName,
+      avatarUrl: wx.getStorageSync('myAvatarUrl') || '/images/icons/avatar.png'
+    } }).then(response => {
+      const result = response.result || {}
+      if (!result.success) throw new Error(result.message || '创建家庭失败')
+      const familyId = result.familyId
+      const inviteCode = result.inviteCode
       wx.setStorageSync('myFamilyId', familyId)
       wx.setStorageSync('myFamilyOpenid', this.data.myOpenid)
       this.setData({ familyId, familyInviteCode: inviteCode, familyMemberCount: 1, familyBusy: false })
@@ -130,11 +103,6 @@ Page({
       wx.hideLoading()
       this.setData({ familyBusy: false })
       console.error('创建家庭失败：', err)
-      if (err.code === 'FAMILY_ALREADY_EXISTS') {
-        this.loadFamilyManagement()
-        wx.showToast({ title: '已同步家庭状态', icon: 'none' })
-        return
-      }
       wx.showModal({ title: '创建失败', content: err.message || '请检查网络后重试。', showCancel: false })
     })
   },
@@ -148,30 +116,15 @@ Page({
     this.setData({ familyBusy: true })
     wx.showLoading({ title: '验证邀请码…' })
     const nickName = String(wx.getStorageSync('myNickName') || '').trim() || '家人'
-    db.collection('family_members').where({ openid: this.data.myOpenid }).get().then(memberRes => {
-      const existingRows = memberRes.data || []
-      if (existingRows.some(row => row.familyId)) {
-        const err = new Error('已检测到现有家庭成员记录')
-        err.code = 'FAMILY_ALREADY_EXISTS'
-        throw err
-      }
-      return db.collection('families').where({ inviteCode: code }).get().then(familyRes => ({ familyRes, existingRows }))
-    }).then(({ familyRes, existingRows }) => {
-      const family = familyRes.data && familyRes.data[0]
-      if (!family || !family.familyId) throw new Error('邀请码无效，请核对后重试')
-      const memberData = {
-        familyId: family.familyId,
-        openid: this.data.myOpenid,
-        name: nickName,
-        avatarUrl: wx.getStorageSync('myAvatarUrl') || '/images/icons/avatar.png',
-        relationship: '家庭成员',
-        joinTime: db.serverDate()
-      }
-      const saveMember = existingRows.length
-        ? db.collection('family_members').doc(existingRows[0]._id).update({ data: memberData })
-        : db.collection('family_members').add({ data: memberData })
-      return saveMember.then(() => family)
-    }).then(family => {
+    wx.cloud.callFunction({ name: 'familyAccess', data: {
+      action: 'join',
+      inviteCode: code,
+      nickName,
+      avatarUrl: wx.getStorageSync('myAvatarUrl') || '/images/icons/avatar.png'
+    } }).then(response => {
+      const result = response.result || {}
+      if (!result.success) throw new Error(result.message || '加入家庭失败')
+      const family = { familyId: result.familyId, inviteCode: result.inviteCode }
       wx.setStorageSync('myFamilyId', family.familyId)
       wx.setStorageSync('myFamilyOpenid', this.data.myOpenid)
       this.setData({ joinCode: '', familyId: family.familyId, familyInviteCode: String(family.inviteCode || code), familyBusy: false })
@@ -182,11 +135,6 @@ Page({
       wx.hideLoading()
       this.setData({ familyBusy: false })
       console.error('加入家庭失败：', err)
-      if (err.code === 'FAMILY_ALREADY_EXISTS') {
-        this.loadFamilyManagement()
-        wx.showToast({ title: '已同步家庭状态', icon: 'none' })
-        return
-      }
       wx.showToast({ title: err.message || '加入失败，请重试', icon: 'none' })
     })
   },
@@ -266,14 +214,11 @@ Page({
   },
 
   loadReminderSettings: function () {
-    wx.cloud.callFunction({ name: 'getUserOpenId' }).then(res => {
-      const openid = res.result && res.result.openid
-      if (!openid) return null
-      return db.collection('user_settings').where({ _openid: openid }).limit(100).get()
-    }).then(res => {
-      if (!res || !res.data || !res.data.length) return
-      const rows = res.data.slice().sort((a, b) => timestampOf(b.updatedAt || b.createTime) - timestampOf(a.updatedAt || a.createTime))
-      const setting = rows[0]
+    wx.cloud.callFunction({ name: 'userSettings', data: { action: 'get' } }).then(response => {
+      const result = response && response.result
+      if (!result || !result.success) throw new Error((result && result.message) || '读取个人设置失败')
+      const setting = result.settings
+      if (!setting) return
       const update = { reminderPending: !!setting.reminderPending }
       if (!this._settingsEdited) {
         update.customNote = setting.note || this.data.customNote
@@ -319,20 +264,15 @@ Page({
     const pending = typeof options.reminderPending === 'boolean' ? options.reminderPending : !!this.data.reminderPending
     if (this._savePromise) return this._savePromise
     this.setData({ settingsSaving: true })
-    const savePromise = wx.cloud.callFunction({ name: 'getUserOpenId' }).then(openidRes => {
-      const openid = openidRes.result && openidRes.result.openid
-      if (!openid) throw new Error('没有获取到当前用户')
-      return db.collection('user_settings').where({ _openid: openid }).limit(100).get().then(res => {
-        const rows = (res.data || []).slice().sort((a, b) => timestampOf(b.updatedAt || b.createTime) - timestampOf(a.updatedAt || a.createTime))
-        const data = {
-          nickName: String(wx.getStorageSync('myNickName') || '').trim() || '家人',
-          note: this.data.customNote || '', time: '22:00', reminderPending: pending, updatedAt: db.serverDate()
-        }
-        const write = rows.length
-          ? db.collection('user_settings').doc(rows[0]._id).update({ data })
-          : db.collection('user_settings').add({ data: Object.assign({}, data, { createTime: db.serverDate() }) })
-        return write.then(() => Promise.all(rows.slice(1).map(row => db.collection('user_settings').doc(row._id).remove())))
-      })
+    const savePromise = wx.cloud.callFunction({ name: 'userSettings', data: {
+      action: 'save',
+      nickName: String(wx.getStorageSync('myNickName') || '').trim() || '家人',
+      note: this.data.customNote || '',
+      reminderPending: pending
+    } }).then(response => {
+      const result = response && response.result
+      if (!result || !result.success) throw new Error((result && result.message) || '保存个人设置失败')
+      return true
     }).then(() => {
       this.setData({ settingsSaving: false, reminderPending: pending })
       return true

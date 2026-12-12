@@ -1,25 +1,20 @@
-// Resolve this account's family membership and repair missing familyId values
-// when the account owns a matching family document.
+// The server derives family membership from authenticated OpenID. The cached
+// family ID is only a preference for accounts that have legacy memberships.
 function resolveFamilyMembership(db, openid, cachedFamilyId) {
-  return db.collection('family_members').where({ openid }).get().then(result => {
-    const rows = result.data || []
-    const validRows = rows.filter(row => row.familyId)
-    if (validRows.length) {
-      const matched = cachedFamilyId && validRows.find(row => row.familyId === cachedFamilyId)
-      const familyId = (matched || validRows[0]).familyId
-      const orphanRows = rows.filter(row => !row.familyId)
-      return Promise.all(orphanRows.map(row => db.collection('family_members').doc(row._id).update({ data: { familyId } })))
-        .then(() => ({ rows, familyId, orphanRows: [] }))
+  if (!openid) return Promise.resolve({ rows: [], familyId: '', orphanRows: [] })
+  return wx.cloud.callFunction({
+    name: 'familyAccess',
+    data: { action: 'context', familyId: cachedFamilyId || '' }
+  }).then(result => {
+    const context = result && result.result
+    if (!context || !context.success) throw new Error((context && context.message) || '无法读取家庭成员关系')
+    return {
+      rows: context.ownRows || context.rows || [],
+      familyId: context.familyId || '',
+      orphanRows: context.orphanRows || [],
+      family: context.family || null,
+      members: context.rows || []
     }
-    if (!rows.length) return { rows: [], familyId: '', orphanRows: [] }
-
-    return db.collection('families').where({ creator: openid }).get().then(familyResult => {
-      const family = (familyResult.data || []).find(item => item.familyId)
-      if (!family) return { rows, familyId: '', orphanRows: rows }
-      return Promise.all(rows.map(row => db.collection('family_members').doc(row._id).update({
-        data: { familyId: family.familyId }
-      }))).then(() => ({ rows, familyId: family.familyId, orphanRows: [] }))
-    })
   })
 }
 

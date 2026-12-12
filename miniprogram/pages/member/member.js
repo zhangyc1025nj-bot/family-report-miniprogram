@@ -1,4 +1,4 @@
-const db = wx.cloud.database()
+const { getFamilyMediaUrls, toDisplayImages, toDisplayImage } = require('../../utils/family-media')
 
 Page({
   data: {
@@ -35,59 +35,52 @@ Page({
       emptyText: reportOnly ? '还没有报备记录。' : 'Ta 还没有发布过报备或帖子。'
     })
     wx.setNavigationBarTitle({ title: nickName })
-    this.loadMemberActivities(openid, nickName, reportOnly)
+    wx.cloud.callFunction({ name: 'getUserOpenId' }).then(result => {
+      const viewerOpenid = result.result && result.result.openid
+      if (!viewerOpenid) throw new Error('无法识别当前家庭成员')
+      return wx.cloud.callFunction({ name: 'familyAccess', data: { action: 'context', familyId: wx.getStorageSync('myFamilyId') || '' } }).then(contextResponse => {
+        const membership = contextResponse && contextResponse.result
+        if (!membership || !membership.success) throw new Error((membership && membership.message) || '无法读取当前家庭')
+        return { familyId: membership.familyId || '' }
+      })
+    }).then(membership => {
+      if (!membership.familyId) throw new Error('请先加入家庭后查看家人动态')
+      return this.loadMemberActivities(openid, nickName, reportOnly, membership.familyId)
+    }).catch(error => {
+      console.error('验证家庭动态范围失败：', error)
+      this.setData({ loading: false, activities: [], emptyText: '加入家庭后才能查看家人动态。' })
+    })
   },
 
-  loadMemberActivities: function (openid, nickName, reportOnly) {
+  loadMemberActivities: function (openid, nickName, reportOnly, familyId) {
     wx.showLoading({ title: reportOnly ? '加载报备...' : '加载动态...' })
-    const loadByMember = (collectionName) => {
-      const queries = []
-      if (openid) queries.push(db.collection(collectionName).where({ _openid: openid }).limit(100).get())
-      // 兼容旧数据；带有不同 OpenID 的同名记录会在合并时排除。
-      if (nickName) queries.push(db.collection(collectionName).where({ nickName }).limit(100).get())
-      if (!queries.length) return Promise.resolve([])
-      return Promise.all(queries).then(results => {
-        const records = []
-        const seen = {}
-        results.forEach(result => (result.data || []).forEach(item => {
-          if (openid && item._openid && item._openid !== openid) return
-          const key = item._id || `${item.nickName}_${item.createTime}_${item.content}`
-          if (seen[key]) return
-          seen[key] = true
-          records.push(item)
-        }))
-        return records
-      })
-    }
-
-    const queries = reportOnly ? [loadByMember('reports'), Promise.resolve([])] : [loadByMember('reports'), loadByMember('posts')]
-    Promise.all(queries).then(([reports, posts]) => {
+    wx.cloud.callFunction({ name: 'familyContent', data: { action: 'getMemberActivities', openid, nickName, reportOnly } }).then(response => {
+      const result = response && response.result
+      if (!result || !result.success) throw new Error((result && result.message) || '家人动态读取失败')
+      const reports = result.reports || []
+      const posts = result.posts || []
       const reportTypeMap = { status: '状态', trip: '行程', mood: '心情' }
-      const activities = reports.map(item => Object.assign({}, item, {
-        kind: 'report',
-        typeText: reportTypeMap[item.type] || '报备',
-        locationText: item.location || '',
-        timeText: this.formatTime(item.createTime),
-        sortTime: this.toTimestamp(item.createTime)
-      })).concat(posts.map(item => Object.assign({}, item, {
-        kind: 'post',
-        typeText: '帖子',
-        locationText: item.locationName || '',
-        timeText: this.formatTime(item.createTime),
-        sortTime: this.toTimestamp(item.createTime)
-      })))
-      activities.sort((a, b) => b.sortTime - a.sortTime)
-      this.setData({
-        activities,
-        loading: false,
-        summaryText: reportOnly ? `共 ${activities.length} 条报备记录` : `Ta 分享过 ${activities.length} 条家庭动态`
+      const reportActivities = reports.map(item => Object.assign({}, item, {
+        kind: 'report', typeText: reportTypeMap[item.type] || '报备', locationText: item.location || '',
+        timeText: this.formatTime(item.createTime), sortTime: this.toTimestamp(item.createTime)
+      }))
+      const postActivities = posts.map(item => Object.assign({}, item, {
+        kind: 'post', typeText: '帖子', locationText: item.locationName || '',
+        timeText: this.formatTime(item.createTime), sortTime: this.toTimestamp(item.createTime)
+      }))
+      const activities = reportActivities.concat(postActivities).sort((a, b) => b.sortTime - a.sortTime)
+      const refs = activities.map(item => ({ type: item.kind, id: item._id })).concat(openid ? [{ type: 'member', id: openid }] : [])
+      return getFamilyMediaUrls(refs).then(urls => {
+        const displayActivities = activities.map(item => Object.assign({}, item, { displayImages: toDisplayImages(item.images, urls) }))
+        this.setData({ activities: displayActivities, avatarUrl: toDisplayImage(this.data.avatarUrl, urls) || '/images/icons/avatar.png', loading: false,
+          summaryText: reportOnly ? `共 ${displayActivities.length} 条报备记录` : `Ta 分享过 ${displayActivities.length} 条家庭动态` })
+        wx.hideLoading()
       })
-      wx.hideLoading()
     }).catch(err => {
       console.error('加载家人动态失败：', err)
       this.setData({ activities: [], loading: false })
       wx.hideLoading()
-      wx.showToast({ title: '动态加载失败', icon: 'none' })
+      wx.showToast({ title: err.message || '动态加载失败', icon: 'none' })
     })
   },
 

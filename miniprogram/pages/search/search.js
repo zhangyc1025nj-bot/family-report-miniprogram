@@ -1,16 +1,3 @@
-const db = wx.cloud.database()
-
-function getAll(collectionName) {
-  const rows = []
-  const fetchPage = (skip) => db.collection(collectionName).skip(skip).limit(100).get().then(res => {
-    const page = res.data || []
-    rows.push.apply(rows, page)
-    if (page.length < 100) return rows
-    return fetchPage(skip + page.length)
-  })
-  return fetchPage(0)
-}
-
 function countMatches(text, keyword) {
   if (!text || !keyword) return 0
   let count = 0
@@ -87,23 +74,31 @@ Page({
 
   search: function (keyword) {
     this.setData({ loading: true })
-    Promise.all([getAll('posts'), getAll('reports')]).then(([posts, reports]) => {
-      const rankedPosts = rankItems(posts, keyword, 'post')
-      const rankedReports = rankItems(reports, keyword, 'report')
-      this.setData({
-        posts: rankedPosts,
-        reports: rankedReports,
-        hasAnyResult: rankedPosts.length > 0 || rankedReports.length > 0,
-        loading: false
+    wx.cloud.callFunction({ name: 'familyAccess', data: { action: 'context' } })
+      .then(response => {
+        const context = response && response.result
+        if (!context || !context.success) throw new Error((context && context.message) || '读取家庭失败')
+        const familyId = context.familyId || ''
+        if (!familyId) return { posts: [], reports: [] }
+        return wx.cloud.callFunction({ name: 'familyContent', data: { action: 'getSearchItems' } }).then(result => {
+          const data = result && result.result
+          if (!data || !data.success) throw new Error((data && data.message) || '搜索内容读取失败')
+          return data
+        })
       })
-    }).catch(err => {
-      console.error('搜索内容失败：', err)
-      this.setData({ loading: false, hasAnyResult: false })
-      wx.showToast({ title: '搜索失败，请稍后重试', icon: 'none' })
-    })
+      .then(data => {
+        const rankedPosts = rankItems(data.posts || [], keyword, 'post')
+        const rankedReports = rankItems(data.reports || [], keyword, 'report')
+        this.setData({ posts: rankedPosts, reports: rankedReports, hasAnyResult: rankedPosts.length > 0 || rankedReports.length > 0, loading: false })
+      })
+      .catch(err => {
+        console.error('搜索内容失败：', err)
+        this.setData({ loading: false, hasAnyResult: false })
+        wx.showToast({ title: '搜索失败，请稍后重试', icon: 'none' })
+      })
   },
 
-  openResult: function (e) {
+    openResult: function (e) {
     const id = e.currentTarget.dataset.id
     const type = e.currentTarget.dataset.type
     if (!id) return
