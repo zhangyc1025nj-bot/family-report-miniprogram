@@ -1,0 +1,85 @@
+.delete-mask {
+  position: fixed;
+  z-index: 10000;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 48rpx;
+  background: rgba(44, 41, 37, .48);
+}
+
+.delete-dialog {
+  width: 100%;
+  max-width: 620rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 28rpx 30rpx 30rpx;
+  border: 5rpx solid #2c2925;
+  border-radius: 28rpx;
+  background: #fffdf7;
+  box-shadow: 9rpx 10rpx 0 #d8b84f;
+}
+
+.delete-illustration {
+  display: block;
+  width: 210rpx;
+  height: 210rpx;
+  margin-bottom: 10rpx;
+}
+
+.delete-title {
+  color: #2c2925;
+  font-size: 34rpx;
+  font-weight: 900;
+  text-align: center;
+}
+
+.delete-content {
+  margin-top: 12rpx;
+  color: #6f685d;
+  font-size: 26rpx;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.delete-actions {
+  width: 100%;
+  display: flex;
+  gap: 16rpx;
+  margin-top: 28rpx;
+}
+
+.delete-actions button {
+  flex: 1;
+  height: 78rpx;
+  line-height: 72rpx;
+  margin: 0;
+  padding: 0 12rpx;
+  border: 3rpx solid #2c2925 !important;
+  border-radius: 16rpx !important;
+  font-size: 27rpx;
+  font-weight: 800 !important;
+}
+
+.delete-actions button::after {
+  border: 0;
+}
+
+.delete-cancel {
+  background: #fffdf7 !important;
+  box-shadow: 4rpx 5rpx 0 #d8b84f !important;
+  color: #2c2925 !important;
+}
+
+.delete-confirm {
+  background: #ee826e !important;
+  box-shadow: 4rpx 5rpx 0 #2c2925 !important;
+  color: #2c2925 !important;
+}

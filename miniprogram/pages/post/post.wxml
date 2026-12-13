@@ -1,6 +1,10 @@
 <view class="post-page">
-  <view class="page-heading">写一篇家庭帖子</view>
-  <view class="page-subtitle">把一件事完整地记录下来</view>
+  <view class="heading-area">
+    <view class="heading-rays rays-left"><view></view><view></view><view></view></view>
+    <view class="page-heading">写一篇家庭帖子</view>
+    <view class="page-subtitle">把一件事完整地记录下来</view>
+    <view class="heading-rays rays-right"><view></view><view></view><view></view></view>
+  </view>
 
   <view class="form-paper">
     <input class="title-input" placeholder="给这件事起个标题" value="{{title}}" bindinput="onTitleInput" maxlength="40" />
@@ -8,19 +12,22 @@
 
     <view class="location-row" bindtap="chooseLocation">
       <image class="location-icon" src="/images/icons/map-pinned.png" mode="aspectFit" />
-      <text>{{locationName || '添加位置'}}</text>
+      <text class="location-text">{{locationName || '添加位置'}}</text>
+      <text wx:if="{{!locationName}}" class="location-arrow">›</text>
       <text wx:if="{{locationName}}" class="clear-location" catchtap="clearLocation">移除</text>
     </view>
 
+    <view class="media-divider"></view>
     <view class="media-heading">照片（最多9张）</view>
     <view class="image-grid">
       <view class="image-cell" wx:for="{{images}}" wx:key="*this">
-        <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-current="{{item}}" />
+        <image class="post-photo" src="{{item}}" mode="aspectFill" bindtap="previewImage" data-current="{{item}}" />
         <image class="remove-image" src="/images/icons/trash.png" mode="aspectFit" catchtap="removeImage" data-index="{{index}}" />
       </view>
       <view class="choose-image" wx:if="{{images.length < 9}}" bindtap="chooseImages">
         <text class="image-plus">＋</text><text>添加照片</text>
       </view>
+      <image wx:if="{{images.length === 0}}" class="post-empty-illustration" src="/images/post-illustration.png" mode="aspectFit" />
     </view>
   </view>
 

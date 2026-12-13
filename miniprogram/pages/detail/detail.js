@@ -2,6 +2,7 @@ const db = wx.cloud.database()
 const { createLikeNotice } = require('../../utils/interaction')
 const { getFamilyMediaUrls, toDisplayImages, toDisplayImage } = require('../../utils/family-media')
 const { resolveFamilyMembership } = require('../../utils/family')
+const { openDeleteConfirm, cancelDeleteConfirm, confirmDeleteAction } = require('../../utils/delete-confirm')
 
 Page({
   data: {
@@ -82,7 +83,7 @@ Page({
       })
   },
 
-    onCommentInput: function (e) {
+  onCommentInput: function (e) {
     this.setData({ commentContent: e.detail.value })
   },
 
@@ -141,25 +142,18 @@ Page({
 
   deleteComment: function (e) {
     const commentId = e.currentTarget.dataset.id
-    wx.showModal({
-      title: '删除留言',
-      content: '确定要删除这条留言吗？',
-      confirmColor: '#FF4757',
-      success: (res) => {
-        if (res.confirm) {
-          wx.showLoading({ title: '删除中...' })
-          wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteComment', id: commentId } }).then(response => {
-            const result = response && response.result
-            if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
-            wx.hideLoading()
-            wx.showToast({ title: '已删除', icon: 'success' })
-            this.loadComments(this.data.reportId)
-          }).catch(err => {
-            wx.hideLoading()
-            wx.showModal({ title: '删除失败', content: '只能删除自己发的留言哦', showCancel: false })
-          })
-        }
-      }
+    openDeleteConfirm(this, { title: '删除留言', content: '确定要删除这条留言吗？' }, () => {
+      wx.showLoading({ title: '删除中...' })
+      wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteComment', id: commentId } }).then(response => {
+        const result = response && response.result
+        if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
+        wx.hideLoading()
+        wx.showToast({ title: '已删除', icon: 'success' })
+        this.loadComments(this.data.reportId)
+      }).catch(err => {
+        wx.hideLoading()
+        wx.showModal({ title: '删除失败', content: '只能删除自己发的留言哦', showCancel: false })
+      })
     })
   },
 
@@ -234,29 +228,23 @@ Page({
   },
 
   deleteReport: function () {
-    wx.showModal({
-      title: '⚠️ 危险操作',
-      content: '删除后将无法恢复，确定要删除这条报备吗？',
-      confirmColor: '#FF4757',
-      success: (res) => {
-        if (res.confirm) {
-          wx.showLoading({ title: '删除中...' })
-          wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteReport', id: this.data.reportId } }).then(response => {
-            const result = response && response.result
-            if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
-            wx.hideLoading()
-            wx.showToast({ title: '已删除', icon: 'success' })
-            setTimeout(() => {
-              wx.navigateBack()
-            }, 800)
-          }).catch(err => {
-            wx.hideLoading()
-            wx.showModal({ title: '删除失败', content: err.message || '只能删除自己发的报备哦', showCancel: false })
-          })
-        }
-      }
+    openDeleteConfirm(this, { title: '删除报备', content: '删除后将无法恢复，确定要删除这条报备吗？' }, () => {
+      wx.showLoading({ title: '删除中...' })
+      wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteReport', id: this.data.reportId } }).then(response => {
+        const result = response && response.result
+        if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
+        wx.hideLoading()
+        wx.showToast({ title: '已删除', icon: 'success' })
+        setTimeout(() => wx.navigateBack(), 800)
+      }).catch(err => {
+        wx.hideLoading()
+        wx.showModal({ title: '删除失败', content: err.message || '只能删除自己发的报备哦', showCancel: false })
+      })
     })
   },
+
+  handleDeleteConfirm: function () { confirmDeleteAction(this) },
+  handleDeleteCancel: function () { cancelDeleteConfirm(this) },
 
   previewImage: function (e) {
     const current = e.currentTarget.dataset.current

@@ -27,7 +27,7 @@
       </view>
       <view class="action-right">
         <text class="edit-btn" bindtap="goToEdit">修改</text>
-        <view class="delete-report-btn" bindtap="deleteReport"><image class="trash-icon" src="/images/icons/trash.png" mode="aspectFit" /><text>删除</text></view>
+        <view class="delete-report-btn" bindtap="deleteReport"><image class="trash-icon" src="/images/icons/trash.png" mode="aspectFit" /></view>
       </view>
     </view>
   </view>
@@ -64,4 +64,5 @@
     <input class="comment-input" placeholder="写留言..." value="{{commentContent}}" bindinput="onCommentInput" confirm-type="send" bindconfirm="submitComment" />
     <button class="send-btn" bindtap="submitComment">发送</button>
   </view>
+  <delete-confirm id="delete-confirm" bind:confirm="handleDeleteConfirm" bind:cancel="handleDeleteCancel" />
 </view>

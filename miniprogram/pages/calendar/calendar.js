@@ -1,4 +1,6 @@
 
+const { syncTabBar } = require('../../utils/tab-bar')
+
 Page({
   data: {
     year: 2024,
@@ -24,6 +26,7 @@ Page({
   },
 
   onShow: function () {
+    syncTabBar(this)
     this.loadMonthData()
   },
 
@@ -111,12 +114,14 @@ Page({
   },
 
   calculateUpcomingEvents: function () {
-    const today = new Date()
-    today.setHours(0,0,0,0)
+    const anchorDate = this.data.selectedDay
+      ? new Date(this.data.year, this.data.month - 1, Number(this.data.selectedDay))
+      : new Date()
+    anchorDate.setHours(0, 0, 0, 0)
     const toCard = (record, dateValue, kind, title, icon, subtitle) => {
       const date = this.parseCalendarDate(dateValue)
       if (!date) return null
-      const daysLeft = Math.round((date.getTime() - today.getTime()) / 86400000)
+      const daysLeft = Math.round((date.getTime() - anchorDate.getTime()) / 86400000)
       if (daysLeft < 0 || daysLeft > 7) return null
       return {
         _id: `${kind}_${record._id}`,
@@ -183,7 +188,10 @@ Page({
     this.setData({
       selectedDay: day,
       selectedDateLabel: `${this.data.month}月${day}日`
-    }, () => this.updateSelectedDayItems())
+    }, () => {
+      this.updateSelectedDayItems()
+      this.calculateUpcomingEvents()
+    })
   },
 
   parseCalendarDate: function (value) {

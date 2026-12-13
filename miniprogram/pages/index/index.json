@@ -1,5 +1,7 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "delete-confirm": "/components/deleteConfirm/index"
+  },
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark"
 }

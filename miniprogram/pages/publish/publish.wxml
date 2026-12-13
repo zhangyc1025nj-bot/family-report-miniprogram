@@ -5,7 +5,7 @@
   </view>
 
   <view class="type-select">
-    <view class="type-item {{selectedType === item.value ? 'active' : ''}}" wx:for="{{types}}" wx:key="value" bindtap="selectType" data-type="{{item.value}}">
+    <view class="type-item type-{{item.value}} {{selectedType === item.value ? 'active' : ''}}" wx:for="{{types}}" wx:key="value" bindtap="selectType" data-type="{{item.value}}">
       <text class="type-label">{{item.label}}</text>
     </view>
   </view>
@@ -28,6 +28,7 @@
         <text class="plus-icon">+</text>
         <text class="upload-text">添加图片</text>
       </view>
+      <image wx:if="{{images.length === 0}}" class="upload-illustration" src="/images/publish-illustration.svg" mode="aspectFit" catchtap="noop" />
     </view>
   </view>
 

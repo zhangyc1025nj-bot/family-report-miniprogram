@@ -1,0 +1,11 @@
+<view wx:if="{{visible}}" class="delete-mask" catchtouchmove="preventTouch" bindtap="onCancel">
+  <view class="delete-dialog" catchtap="preventTouch">
+    <image class="delete-illustration" src="/images/delete-confirm-illustration.svg" mode="aspectFit" />
+    <text class="delete-title">{{title || '确认删除？'}}</text>
+    <text class="delete-content">{{content}}</text>
+    <view class="delete-actions">
+      <button class="delete-cancel" bindtap="onCancel">取消</button>
+      <button class="delete-confirm" bindtap="onConfirm">删除</button>
+    </view>
+  </view>
+</view>

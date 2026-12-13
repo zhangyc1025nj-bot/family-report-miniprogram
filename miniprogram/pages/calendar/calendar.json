@@ -1,4 +1,5 @@
 {
   "usingComponents": {},
-  "navigationBarTitleText": "报备日历"
+  "navigationBarTitleText": "报备日历",
+  "navigationStyle": "default"
 }

@@ -1,4 +1,5 @@
 const { getFamilyMediaUrls, toDisplayImage } = require('../../utils/family-media')
+const { openDeleteConfirm, cancelDeleteConfirm, confirmDeleteAction } = require('../../utils/delete-confirm')
 
 Page({
   data: {
@@ -176,20 +177,14 @@ Page({
   deleteSuggestion: function (e) {
     const suggestion = this.data.suggestions.find(item => item._id === e.currentTarget.dataset.id)
     if (!suggestion || !suggestion.isMine) return
-    wx.showModal({
-      title: '删除补给建议',
-      content: '确定删除这条自己提交的建议吗？',
-      confirmColor: '#b34f43',
-      success: res => {
-        if (!res.confirm) return
-        this.callFamilyRecords({ action: 'deleteSuggestion', id: suggestion._id }).then(() => {
-          wx.showToast({ title: '已删除', icon: 'success' })
-          this.loadSupplySuggestions()
-        }).catch(err => {
-          console.error('删除补给建议失败：', err)
-          wx.showToast({ title: '删除失败，请重试', icon: 'none' })
-        })
-      }
+    openDeleteConfirm(this, { title: '删除补给建议', content: '确定删除这条自己提交的建议吗？' }, () => {
+      this.callFamilyRecords({ action: 'deleteSuggestion', id: suggestion._id }).then(() => {
+        wx.showToast({ title: '已删除', icon: 'success' })
+        this.loadSupplySuggestions()
+      }).catch(err => {
+        console.error('删除补给建议失败：', err)
+        wx.showToast({ title: '删除失败，请重试', icon: 'none' })
+      })
     })
   },
 
@@ -227,6 +222,19 @@ Page({
 
     selectEventType: function (e) {
     this.setData({ selectedEventType: e.currentTarget.dataset.type })
+  },
+
+  deleteEvent: function (e) {
+    const id = e.currentTarget.dataset.id
+    openDeleteConfirm(this, { title: '删除重要事件', content: '确定删除这条重要事件吗？' }, () => {
+      this.callFamilyRecords({ action: 'deleteEvent', id }).then(() => {
+        wx.showToast({ title: '事件已删除', icon: 'success' })
+        this.loadEvents()
+      }).catch(err => {
+        console.error('删除重要事件失败：', err)
+        wx.showToast({ title: err.message || '删除失败，请重试', icon: 'none' })
+      })
+    })
   },
 
   onEventTitle: function (e) { this.setData({ newEventTitle: e.detail.value }) },
@@ -354,20 +362,16 @@ Page({
   // 5. 删除一行
   deleteShipping: function (e) {
     const id = e.currentTarget.dataset.id
-    wx.showModal({
-      title: '删除物品',
-      content: '确定要从清单中删除吗？',
-      confirmColor: '#8b1a1a',
-      success: (res) => {
-        if (res.confirm) {
-          this.callFamilyRecords({ action: 'deleteShippingItem', id: id }).then(() => {
-            this.loadShippingList()
-          }).catch(err => {
-            console.error('删除海运清单失败：', err)
-            wx.showToast({ title: '删除失败，请重试', icon: 'none' })
-          })
-        }
-      }
+    openDeleteConfirm(this, { title: '删除物品', content: '确定要从清单中删除吗？' }, () => {
+      this.callFamilyRecords({ action: 'deleteShippingItem', id: id }).then(() => {
+        this.loadShippingList()
+      }).catch(err => {
+        console.error('删除海运清单失败：', err)
+        wx.showToast({ title: '删除失败，请重试', icon: 'none' })
+      })
     })
-  }
+  },
+
+  handleDeleteConfirm: function () { confirmDeleteAction(this) },
+  handleDeleteCancel: function () { cancelDeleteConfirm(this) }
 })

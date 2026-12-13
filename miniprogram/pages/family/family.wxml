@@ -2,6 +2,7 @@
   <view class="header">
     <text class="title">家庭通讯录</text>
     <text class="subtitle">加入同一个家庭，才能互相提醒</text>
+    <image class="family-header-illustration" src="/images/family-illustration.svg" mode="aspectFit" />
   </view>
 
   <view class="not-joined" wx:if="{{familyLoading}}">
@@ -55,7 +56,11 @@
       </view>
 
       <view wx:if="{{hotLoading}}" class="hot-empty">正在整理热度…</view>
-      <view wx:elif="{{hotEntries.length === 0}}" class="hot-empty">暂无热搜</view>
+      <view wx:elif="{{hotEntries.length === 0}}" class="hot-empty hot-empty-state">
+        <image class="hot-empty-illustration" src="/images/hot-empty-illustration.svg" mode="aspectFit" />
+        <text class="hot-empty-title">热搜榜的主角还没登场！</text>
+        <text class="hot-empty-hint">来条报备或分享，让家里的榜单热闹起来。</text>
+      </view>
       <block wx:else>
         <view class="hot-podium-list">
           <view class="hot-podium-card rank-{{item.rank}}" wx:for="{{hotPodium}}" wx:key="hotKey" bindtap="openHotReport" data-id="{{item._id}}" data-kind="{{item.kind}}">

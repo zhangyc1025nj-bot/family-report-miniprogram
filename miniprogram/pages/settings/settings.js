@@ -1,6 +1,8 @@
 const db = wx.cloud.database()
-const { searchCitiesLocal } = require('../../utils/cities')
-const { resolveFamilyMembership } = require('../../utils/family')
+const cityUtils = require('../../utils/cities')
+const familyUtils = require('../../utils/family')
+const searchCitiesLocal = cityUtils.searchCitiesLocal
+const resolveFamilyMembership = familyUtils.resolveFamilyMembership
 
 function timestampOf(value) {
   if (!value) return 0
@@ -48,12 +50,12 @@ Page({
         }
         wx.setStorageSync('myFamilyId', familyId)
         wx.setStorageSync('myFamilyOpenid', openid)
-        this.setData({ familyId })
+        this.setData({ familyId: familyId })
         const family = result.family || {}
         const members = result.members || []
         const uniqueMembers = {}
         members.forEach(member => {
-          uniqueMembers[member.openid || `row_${member._id}`] = true
+          uniqueMembers[member.openid || 'row_' + member._id] = true
         })
         this.setData({
           familyInviteCode: family.inviteCode ? String(family.inviteCode) : '',
@@ -87,7 +89,7 @@ Page({
     wx.showLoading({ title: '创建家庭…' })
     wx.cloud.callFunction({ name: 'familyAccess', data: {
       action: 'create',
-      nickName,
+      nickName: nickName,
       avatarUrl: wx.getStorageSync('myAvatarUrl') || '/images/icons/avatar.png'
     } }).then(response => {
       const result = response.result || {}
@@ -96,7 +98,7 @@ Page({
       const inviteCode = result.inviteCode
       wx.setStorageSync('myFamilyId', familyId)
       wx.setStorageSync('myFamilyOpenid', this.data.myOpenid)
-      this.setData({ familyId, familyInviteCode: inviteCode, familyMemberCount: 1, familyBusy: false })
+      this.setData({ familyId: familyId, familyInviteCode: inviteCode, familyMemberCount: 1, familyBusy: false })
       wx.hideLoading()
       wx.showModal({ title: '家庭创建成功', content: `家庭邀请码：${inviteCode}\n可以在本页查看并发给家人。`, showCancel: false })
     }).catch(err => {
@@ -119,7 +121,7 @@ Page({
     wx.cloud.callFunction({ name: 'familyAccess', data: {
       action: 'join',
       inviteCode: code,
-      nickName,
+      nickName: nickName,
       avatarUrl: wx.getStorageSync('myAvatarUrl') || '/images/icons/avatar.png'
     } }).then(response => {
       const result = response.result || {}
@@ -180,7 +182,7 @@ Page({
     this._citySearchToken = (this._citySearchToken || 0) + 1
     const token = this._citySearchToken
     this.setData({ cityResults: [], citySearching: true })
-    wx.cloud.callFunction({ name: 'cityTime', data: { action: 'searchCities', keyword } }).then(res => {
+    wx.cloud.callFunction({ name: 'cityTime', data: { action: 'searchCities', keyword: keyword } }).then(res => {
       if (token !== this._citySearchToken) return
       const result = res.result || {}
       if (!result.success) throw new Error(result.message || '城市搜索失败')
@@ -199,7 +201,7 @@ Page({
     const city = this.data.cityResults[Number(e.currentTarget.dataset.index)]
     if (!city) return
     wx.showLoading({ title: '保存城市…' })
-    wx.cloud.callFunction({ name: 'cityTime', data: { action: 'saveMyCity', city } }).then(res => {
+    wx.cloud.callFunction({ name: 'cityTime', data: { action: 'saveMyCity', city: city } }).then(res => {
       if (!res.result || !res.result.success) throw new Error((res.result && res.result.message) || '保存失败')
       const savedCity = res.result.city
       this._cityInputEdited = false

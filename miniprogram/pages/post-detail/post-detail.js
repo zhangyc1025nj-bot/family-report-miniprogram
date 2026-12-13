@@ -2,6 +2,7 @@ const db = wx.cloud.database()
 const { createLikeNotice } = require('../../utils/interaction')
 const { getFamilyMediaUrls, toDisplayImages } = require('../../utils/family-media')
 const { resolveFamilyMembership } = require('../../utils/family')
+const { openDeleteConfirm, cancelDeleteConfirm, confirmDeleteAction } = require('../../utils/delete-confirm')
 
 Page({
   data: {
@@ -71,7 +72,7 @@ Page({
       .catch(err => console.error('读取帖子评论失败：', err))
   },
 
-    onCommentInput: function (e) {
+  onCommentInput: function (e) {
     this.setData({ commentContent: e.detail.value })
   },
 
@@ -100,22 +101,20 @@ Page({
 
   deleteComment: function (e) {
     const id = e.currentTarget.dataset.id
-    wx.showModal({
-      title: '删除评论',
-      content: '确定删除这条评论吗？',
-      success: res => {
-        if (!res.confirm) return
-        wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteComment', id } }).then(response => {
-          const result = response && response.result
-          if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
-          this.loadComments(this.data.postId)
-        }).catch(err => {
-          console.error('删除评论失败：', err)
-          wx.showToast({ title: '删除失败', icon: 'none' })
-        })
-      }
+    openDeleteConfirm(this, { title: '删除评论', content: '确定删除这条评论吗？' }, () => {
+      wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteComment', id } }).then(response => {
+        const result = response && response.result
+        if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
+        this.loadComments(this.data.postId)
+      }).catch(err => {
+        console.error('删除评论失败：', err)
+        wx.showToast({ title: '删除失败', icon: 'none' })
+      })
     })
   },
+
+  handleDeleteConfirm: function () { confirmDeleteAction(this) },
+  handleDeleteCancel: function () { cancelDeleteConfirm(this) },
 
   toggleLike: function () {
     const { post, postId } = this.data

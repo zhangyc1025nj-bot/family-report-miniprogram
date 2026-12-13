@@ -2,6 +2,8 @@ const db = wx.cloud.database()
 const { createLikeNotice } = require('../../utils/interaction')
 const { getFamilyMediaUrls, toDisplayImages } = require('../../utils/family-media')
 const { resolveFamilyMembership } = require('../../utils/family')
+const { syncTabBar } = require('../../utils/tab-bar')
+const { openDeleteConfirm, cancelDeleteConfirm, confirmDeleteAction } = require('../../utils/delete-confirm')
 
 Page({
   data: {
@@ -26,25 +28,35 @@ Page({
     searchKeyword: '',
     loadingReports: false,
     loadingPosts: false,
-    familyId: ''
+    familyId: '',
+    greetingName: '家人'
   },
 
   onLoad: function () {
     const today = this.formatDateKey(new Date())
     const savedDate = wx.getStorageSync('homeSelectedDate')
     const initialDate = savedDate || today
+    const greetingName = wx.getStorageSync('myNickName') || '家人'
     const systemInfo = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync()
     this.setData({
+      greetingName,
       selectedDate: initialDate,
       selectedDateLabel: this.formatDateLabel(initialDate),
-      shareCardStridePx: systemInfo.windowWidth * 628 / 750
+      shareCardStridePx: systemInfo.windowWidth * 672 / 750
     })
     if (!savedDate) wx.setStorageSync('homeSelectedDate', today)
     this.data.timer = setInterval(() => this.updateCityTimes(), 30000)
   },
 
   onShow: function () {
+    syncTabBar(this)
     this._homeVisible = true
+    const resetReportFilter = wx.getStorageSync('homeResetReportFilter')
+    if (resetReportFilter) wx.removeStorageSync('homeResetReportFilter')
+    this.setData({
+      greetingName: wx.getStorageSync('myNickName') || '家人',
+      currentFilter: resetReportFilter ? 'all' : this.data.currentFilter
+    })
     const savedDate = wx.getStorageSync('homeSelectedDate')
     const selectedDate = savedDate || this.data.selectedDate || this.formatDateKey(new Date())
     const refreshForDate = () => {
@@ -73,6 +85,13 @@ Page({
       if (!openid) throw new Error('无法识别当前微信用户')
       const cachedId = wx.getStorageSync('myFamilyOpenid') === openid ? wx.getStorageSync('myFamilyId') : ''
       return resolveFamilyMembership(db, openid, cachedId).then(membership => {
+        // 新导入的开发者工具项目可能还没有本地昵称缓存；此时用云端家庭成员资料补回用户名。
+        const localNickName = String(wx.getStorageSync('myNickName') || '').trim()
+        const ownMember = (membership.rows || []).find(item => item.openid === openid)
+        const cloudNickName = String(ownMember && (ownMember.name || ownMember.nickName) || '').trim()
+        const greetingName = localNickName || cloudNickName || '家人'
+        if (!localNickName && cloudNickName) wx.setStorageSync('myNickName', cloudNickName)
+        if (greetingName !== this.data.greetingName) this.setData({ greetingName })
         const familyId = membership.familyId || ''
         if (familyId) {
           wx.setStorageSync('myFamilyId', familyId)
@@ -134,12 +153,27 @@ Page({
     ;[['ownCityCard', this.data.ownCityCard], ['familyCityCard', this.data.familyCityCard]].forEach(entry => {
       const key = entry[0], city = entry[1]
       if (!city || !Number.isFinite(Number(city.latitude)) || !Number.isFinite(Number(city.longitude))) return
-      tasks.push(wx.cloud.callFunction({ name: 'cityTime', data: { action: 'weather', latitude: city.latitude, longitude: city.longitude } }).then(res => ({ key: `${key}.weather`, value: res.result && res.result.weather })))
+      tasks.push(wx.cloud.callFunction({ name: 'cityTime', data: { action: 'weather', latitude: city.latitude, longitude: city.longitude } }).then(res => {
+        const weather = res.result && res.result.weather
+        if (weather) weather.iconClass = this.getWeatherIconClass(weather.weatherCode)
+        return { key: `${key}.weather`, value: weather }
+      }))
     })
     Promise.all(tasks).then(results => {
       if (requestId !== this._cityDataRequestId) return
       results.forEach(item => { if (item.value) this.setData({ [item.key]: item.value }) })
     }).catch(err => console.warn('读取城市天气失败：', err))
+  },
+
+  getWeatherIconClass: function (weatherCode) {
+    const code = Number(weatherCode)
+    if (code === 0) return 'weather-sun'
+    if (code === 1 || code === 2) return 'weather-partly-cloudy'
+    if (code === 3 || code === 45 || code === 48) return 'weather-cloud'
+    if (code >= 95) return 'weather-storm'
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'weather-rain'
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'weather-snow'
+    return 'weather-cloud'
   },
 
   onFamilyCityChange: function (e) {
@@ -201,6 +235,7 @@ Page({
       return getFamilyMediaUrls(sourcePosts.map(post => ({ type: 'post', id: post._id }))).then(urls => {
         const posts = sourcePosts.map(post => Object.assign({}, post, {
           timeText: this.formatTime(post.createTime),
+          displayTime: this.formatFeedTime(post.createTime),
           isLiked: likedPostIds.includes(post._id),
           commentCount: Number(post.commentCount) || 0,
           displayImages: toDisplayImages(post.images, urls)
@@ -403,11 +438,16 @@ Page({
       const result = response && response.result
       if (!result || !result.success) throw new Error((result && result.message) || '读取报备失败')
       const typeMap = { status: '状态', trip: '行程', mood: '心情' }
-      const sourceReports = result.items || []
+      // 兼容云端仍返回 reports 的旧版函数响应，避免函数端与客户端版本短暂不一致时把首页渲染成空列表。
+      const sourceReports = Array.isArray(result.items) && result.items.length
+        ? result.items
+        : (Array.isArray(result.reports) ? result.reports : (Array.isArray(result.items) ? result.items : []))
       return getFamilyMediaUrls(sourceReports.map(item => ({ type: 'report', id: item._id }))).then(urls => {
         const list = sourceReports.map(item => Object.assign({}, item, {
           typeText: typeMap[item.type] || '报备',
           timeText: this.formatTime(item.createTime),
+          relativeTime: this.formatTime(item.createTime),
+          clockTime: this.formatClockTime(item.createTime),
           isLiked: likedIds.includes(item._id),
           commentCount: Number(item.commentCount) || 0,
           displayImages: toDisplayImages(item.images, urls)
@@ -420,8 +460,9 @@ Page({
       })
     }).catch(err => {
       if (requestId !== this.reportsRequestId) return
-      console.error('加载失败', err)
+      console.error('首页报备加载失败：', { selectedDate, familyId: this.data.familyId, error: err })
       this.setData({ loadingReports: false })
+      wx.showToast({ title: '报备加载失败', icon: 'none' })
       if (callback) callback()
     })
   },
@@ -492,27 +533,23 @@ Page({
 
   deleteReport: function (e) {
     const id = e.currentTarget.dataset.id
-    wx.showModal({
-      title: '删除报备',
-      content: `确定要删除这条报备吗？`,
-      confirmColor: '#8b1a1a',
-      success: (res) => {
-        if (res.confirm) {
-          wx.showLoading({ title: '删除中...' })
-          wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteReport', id } }).then(response => {
-            const result = response && response.result
-            if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
-            wx.hideLoading()
-            wx.showToast({ title: '已删除', icon: 'success' })
-            this.loadReports()
-          }).catch(err => {
-            wx.hideLoading()
-            wx.showModal({ title: '删除失败', content: err.message || '只能删除自己发的报备哦', showCancel: false })
-          })
-        }
-      }
+    openDeleteConfirm(this, { title: '删除报备', content: '确定要删除这条报备吗？' }, () => {
+      wx.showLoading({ title: '删除中...' })
+      wx.cloud.callFunction({ name: 'familyContent', data: { action: 'deleteReport', id } }).then(response => {
+        const result = response && response.result
+        if (!result || !result.success) throw new Error((result && result.message) || '删除失败')
+        wx.hideLoading()
+        wx.showToast({ title: '已删除', icon: 'success' })
+        this.loadReports()
+      }).catch(err => {
+        wx.hideLoading()
+        wx.showModal({ title: '删除失败', content: err.message || '只能删除自己发的报备哦', showCancel: false })
+      })
     })
   },
+
+  handleDeleteConfirm: function () { confirmDeleteAction(this) },
+  handleDeleteCancel: function () { cancelDeleteConfirm(this) },
 
   formatTime: function (date) {
     if (!date) return ''
@@ -525,6 +562,22 @@ Page({
     const month = d.getMonth() + 1
     const day = d.getDate()
     return `${month}月${day}日`
+  },
+
+  formatClockTime: function (date) {
+    if (!date) return ''
+    const d = new Date(date)
+    return `${('0' + d.getHours()).slice(-2)}:${('0' + d.getMinutes()).slice(-2)}`
+  },
+
+  formatFeedTime: function (date) {
+    if (!date) return ''
+    const d = new Date(date)
+    const today = new Date()
+    if (d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate()) {
+      return `今天 ${this.formatClockTime(d)}`
+    }
+    return `${d.getMonth() + 1}月${d.getDate()}日 ${this.formatClockTime(d)}`
   },
 
   goToDetail: function(e) {

@@ -31,4 +31,5 @@
     <input class="comment-input" placeholder="写评论..." value="{{commentContent}}" bindinput="onCommentInput" confirm-type="send" bindconfirm="submitComment" />
     <button class="send-button" bindtap="submitComment">发送</button>
   </view>
+  <delete-confirm id="delete-confirm" bind:confirm="handleDeleteConfirm" bind:cancel="handleDeleteCancel" />
 </view>

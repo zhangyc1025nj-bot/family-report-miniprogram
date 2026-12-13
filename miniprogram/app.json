@@ -17,14 +17,15 @@
     "pages/search/search"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#F5EFDF",
+    "navigationBarBackgroundColor": "#F7F3E8",
     "navigationBarTitleText": "家庭报备",
     "navigationBarTextStyle": "black"
   },
   "tabBar": {
-    "color": "#999999",
-    "selectedColor": "#385B45",
-    "backgroundColor": "#FFFAF0",
+    "custom": true,
+    "color": "#827A6B",
+    "selectedColor": "#2C2925",
+    "backgroundColor": "#FFFDF7",
     "list": [
       {
         "pagePath": "pages/index/index",

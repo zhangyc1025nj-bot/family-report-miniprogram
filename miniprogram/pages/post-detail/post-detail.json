@@ -1,4 +1,6 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "delete-confirm": "/components/deleteConfirm/index"
+  },
   "navigationBarTitleText": "帖子详情"
 }

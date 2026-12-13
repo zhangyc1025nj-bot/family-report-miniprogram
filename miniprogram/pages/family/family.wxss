@@ -1,39 +1,40 @@
-page { background: #f3ecd9; font-family: 'Cinzel', 'EB Garamond', Georgia, 'Songti SC', serif; color: #3d2b1f; }
-.family-container { padding: 32rpx; }
-.header { margin-bottom: 22rpx; display: flex; flex-direction: column; text-align: center; }
-.title { font-size: 52rpx; font-weight: 700; color: #3d2b1f; }
-.subtitle { font-size: 26rpx; color: #8a806d; margin-top: 8rpx; font-style: italic; }
+page { background: #f5efdf; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; color: #40382f; }
+.family-container { min-height: calc(100vh - 204rpx); box-sizing: border-box; padding: 24rpx 28rpx 20rpx; display: flex; flex-direction: column; }
+.header { position: relative; flex: none; min-height: 124rpx; margin-bottom: 8rpx; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.title { font-size: 46rpx; line-height: 1.2; font-weight: 800; color: #40382f; }
+.subtitle { font-size: 24rpx; line-height: 1.35; color: #827a6b; margin-top: 8rpx; }
+.family-header-illustration { position: absolute; top: -8rpx; right: 0; width: 132rpx; height: 132rpx; }
 
-.family-avatar-strip { width: 100%; white-space: nowrap; margin: 6rpx 0 28rpx; }
+.family-avatar-strip { flex: none; width: 100%; white-space: nowrap; margin: 0 0 20rpx; }
 .avatar-strip-inner { display: inline-flex; align-items: flex-start; padding: 8rpx 2rpx 12rpx; }
 .family-avatar-item { position: relative; display: inline-flex; flex-direction: column; align-items: center; width: 142rpx; margin-right: 12rpx; }
-.avatar-ring { width: 108rpx; height: 108rpx; border-radius: 50%; padding: 5rpx; border: 3rpx solid #d4b85e; background: #fffaf0; box-sizing: border-box; box-shadow: 0 3rpx 0 rgba(212,184,94,.45); }
-.family-avatar-item.selected .avatar-ring { border: 6rpx solid #385b45; padding: 3rpx; box-shadow: 0 0 0 5rpx rgba(56,91,69,.14); }
+.avatar-ring { width: 108rpx; height: 108rpx; border-radius: 50%; padding: 5rpx; border: 3rpx solid #d8b84f; background: #fffdf7; box-sizing: border-box; box-shadow: 0 4rpx 0 #d8b84f; }
+.family-avatar-item.selected .avatar-ring { border: 6rpx solid #385b45; padding: 3rpx; box-shadow: 0 0 0 4rpx rgba(56,91,69,.14), 0 4rpx 0 #d8b84f; }
 .family-avatar-image { width: 100%; height: 100%; border-radius: 50%; background: #efe5ca; }
 .family-avatar-name { max-width: 136rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; margin-top: 10rpx; font-size: 24rpx; color: #514638; }
 .family-avatar-item.selected .family-avatar-name { color: #385b45; font-weight: 700; }
-.family-avatar-me { position: absolute; top: 2rpx; right: 12rpx; background: #8b1a1a; color: #fffaf0; border: 2rpx solid #f3ecd9; border-radius: 20rpx; padding: 1rpx 10rpx; font-size: 18rpx; }
+.family-avatar-me { position: absolute; top: 2rpx; right: 12rpx; background: #a64234; color: #fffaf0; border: 2rpx solid #f5efdf; border-radius: 20rpx; padding: 1rpx 10rpx; font-size: 18rpx; }
 
-.not-joined { background: #fffaf0; border: 2rpx solid #385b45; border-radius: 32rpx; box-shadow: 0 6rpx 0 #d4b85e; padding: 60rpx 32rpx; text-align: center; margin-top: 40rpx; }
+.not-joined { background: #fffdf7; border: 4rpx solid #2c2925; border-radius: 32rpx; box-shadow: 8rpx 8rpx 0 #d8b84f; padding: 60rpx 32rpx; text-align: center; margin-top: 40rpx; }
 .empty-text { font-size: 34rpx; font-weight: 600; color: #8b1a1a; display: block; margin-bottom: 16rpx; }
 .empty-hint { display: block; margin: 0 0 28rpx; color: #8a806d; font-size: 24rpx; line-height: 1.5; }
 .action-btns { display: flex; flex-direction: column; gap: 24rpx; }
-.main-btn { background: #385b45; color: #fffaf0; border-radius: 24rpx; font-size: 30rpx; width: 100%; height: 88rpx; line-height: 88rpx; border: none; font-weight: 600; }
+.main-btn { background: #385b45; color: #fffaf0; border-radius: 24rpx; font-size: 30rpx; width: 100%; height: 88rpx; line-height: 88rpx; border: 3rpx solid #2c2925; font-weight: 700; box-shadow: 5rpx 5rpx 0 #d8b84f; }
 .sub-btn { background: #fffaf0; color: #385b45; border-radius: 24rpx; font-size: 30rpx; width: 100%; height: 88rpx; line-height: 84rpx; border: 2rpx solid #d4b85e; font-weight: 600; }
 
 
-.hot-board { background: #fffaf0; border: 2rpx solid #385b45; border-radius: 30rpx; padding: 26rpx 22rpx 20rpx; box-shadow: 0 6rpx 0 #d4b85e; margin-top: 8rpx; }
+.hot-board { flex: 1; min-height: 570rpx; display: flex; flex-direction: column; box-sizing: border-box; background: #fffdf7; border: 4rpx solid #2c2925; border-radius: 30rpx; padding: 22rpx 20rpx 18rpx; box-shadow: 8rpx 8rpx 0 #d8b84f; margin-top: 4rpx; }
 .hot-board-heading { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 4rpx 20rpx; }
 .hot-board-heading > view { display: flex; flex-direction: column; }
-.hot-board-title { color: #3d2b1f; font-size: 38rpx; line-height: 1.25; font-weight: 700; }
-.hot-board-caption { margin-top: 6rpx; color: #8a806d; font-size: 21rpx; }
-.hot-board-note { color: #8a806d; font-size: 20rpx; padding-bottom: 4rpx; }
-.hot-tabs { display: flex; background: #f2ead7; border-radius: 24rpx; padding: 6rpx; margin-bottom: 20rpx; }
-.hot-tab { flex: 1; text-align: center; padding: 14rpx 0; border-radius: 20rpx; color: #786d5d; font-size: 25rpx; transition: background .18s ease, color .18s ease; }
-.hot-tab.active { color: #fffaf0; background: #385b45; font-weight: 700; box-shadow: 0 3rpx 0 rgba(36,67,49,.18); }
+.hot-board-title { color: #2c2925; font-size: 38rpx; line-height: 1.25; font-weight: 800; }
+.hot-board-caption { margin-top: 6rpx; color: #827a6b; font-size: 21rpx; }
+.hot-board-note { color: #827a6b; font-size: 20rpx; padding-bottom: 4rpx; }
+.hot-tabs { flex: none; display: flex; background: #f1e9d5; border: 2rpx solid #d8b84f; border-radius: 24rpx; padding: 6rpx; margin-bottom: 20rpx; }
+.hot-tab { flex: 1; text-align: center; padding: 14rpx 0; border-radius: 20rpx; color: #746b5d; font-size: 25rpx; transition: background .18s ease, color .18s ease; }
+.hot-tab.active { color: #fffdf7; background: #385b45; border: 2rpx solid #2c2925; font-weight: 800; box-shadow: 0 4rpx 0 #d8b84f; }
 .hot-podium-list { display: flex; flex-direction: column; gap: 14rpx; }
-.hot-podium-card { display: flex; align-items: center; gap: 16rpx; min-height: 126rpx; padding: 18rpx 16rpx; background: #fffdf7; border: 2rpx solid #d9c995; border-radius: 24rpx; box-shadow: 0 4rpx 0 rgba(212,184,94,.42); box-sizing: border-box; }
-.hot-podium-card.rank-1 { min-height: 146rpx; border: 3rpx solid #385b45; background: #f5f1df; box-shadow: 0 5rpx 0 #d4b85e; }
+.hot-podium-card { display: flex; align-items: center; gap: 16rpx; min-height: 126rpx; padding: 18rpx 16rpx; background: #fffdf7; border: 3rpx solid #2c2925; border-radius: 22rpx; box-shadow: 5rpx 5rpx 0 #d8b84f; box-sizing: border-box; }
+.hot-podium-card.rank-1 { min-height: 146rpx; border: 4rpx solid #2c2925; background: #eaf0e8; box-shadow: 6rpx 6rpx 0 #d8b84f; }
 .hot-podium-card.rank-2 { border-color: #b7c4a7; }
 .hot-podium-card.rank-3 { border-color: #d7b18b; }
 .hot-rank-badge { flex: none; display: flex; align-items: center; justify-content: center; width: 66rpx; height: 66rpx; border-radius: 50%; color: #514638; background: #f3ecd9; border: 2rpx solid #8d826b; font-size: 34rpx; font-weight: 700; }
@@ -47,7 +48,7 @@ page { background: #f3ecd9; font-family: 'Cinzel', 'EB Garamond', Georgia, 'Song
 .rank-1 .hot-score { background: #f0dda0; color: #8b1a1a; }
 .hot-score-number { font-size: 31rpx; line-height: 1.15; font-weight: 700; }
 .hot-score-label { margin-top: 3rpx; color: #786d5d; font-size: 18rpx; }
-.hot-rest-list { margin-top: 18rpx; padding: 4rpx 14rpx; background: #f8f2e3; border-radius: 22rpx; }
+.hot-rest-list { margin-top: 18rpx; padding: 4rpx 14rpx; background: #f5efdf; border: 2rpx solid #d8b84f; border-radius: 22rpx; }
 .hot-rest-row { display: flex; align-items: center; gap: 14rpx; min-height: 92rpx; padding: 12rpx 0; border-bottom: 1rpx dashed #d9cba9; }
 .hot-rest-row:last-child { border-bottom: 0; }
 .hot-rest-rank { flex: none; display: flex; align-items: center; justify-content: center; width: 44rpx; height: 44rpx; border-radius: 16rpx; background: #fffaf0; color: #385b45; border: 1rpx solid #d4b85e; font-size: 24rpx; font-weight: 700; }
@@ -55,7 +56,11 @@ page { background: #f3ecd9; font-family: 'Cinzel', 'EB Garamond', Georgia, 'Song
 .hot-rest-summary { color: #514638; font-size: 23rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hot-rest-author { color: #9b8c73; font-size: 18rpx; }
 .hot-rest-score { flex: none; color: #8b1a1a; font-size: 21rpx; font-weight: 700; }
-.hot-empty { padding: 40rpx 0 28rpx; text-align: center; color: #8a806d; font-size: 25rpx; }
+.hot-empty { flex: 1; min-height: 260rpx; display: flex; align-items: center; justify-content: center; padding: 24rpx 0; text-align: center; color: #827a6b; font-size: 25rpx; }
+.hot-empty-state { flex-direction: column; gap: 10rpx; padding: 20rpx 12rpx; box-sizing: border-box; }
+.hot-empty-illustration { display: block; flex: none; width: 248rpx; height: 248rpx; }
+.hot-empty-title { color: #40382f; font-size: 29rpx; line-height: 1.35; font-weight: 800; }
+.hot-empty-hint { color: #827a6b; font-size: 23rpx; line-height: 1.5; }
 
 .popup-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(35,31,24,.48); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 40rpx; box-sizing: border-box; }
 .popup-box,.urge-popup { background: #fffaf0; width: 100%; padding: 42rpx 30rpx 30rpx; border: 2rpx solid #385b45; border-radius: 30rpx; box-shadow: 0 8rpx 0 #d4b85e; box-sizing: border-box; text-align: center; }

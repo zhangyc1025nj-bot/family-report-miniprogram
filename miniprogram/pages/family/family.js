@@ -1,6 +1,7 @@
 const db = wx.cloud.database()
 const { resolveFamilyMembership } = require('../../utils/family')
 const { getFamilyMediaUrls, toDisplayImage } = require('../../utils/family-media')
+const { syncTabBar } = require('../../utils/tab-bar')
 
 Page({
   data: {
@@ -24,6 +25,7 @@ Page({
   },
 
   onShow: function () {
+    syncTabBar(this)
     const cachedOpenid = wx.getStorageSync('myFamilyOpenid') || ''
     const cachedFamilyId = wx.getStorageSync('myFamilyId') || ''
     if (this._familyLoadComplete && this.data.myOpenid && (this.data.myFamilyId || '') === cachedFamilyId && (!cachedFamilyId || this.data.myOpenid === cachedOpenid)) {
@@ -146,8 +148,8 @@ Page({
   },
 
   showHotTabData: function (tab, items) {
-    const ranked = (items || []).map((item, index) => Object.assign({}, item, { rank: index + 1 }))
-    this.setData({ hotTab: tab, hotEntries: ranked, hotPodium: ranked.slice(0, 3), hotRest: ranked.slice(3, 10) })
+    const ranked = (items || []).slice(0, 5).map((item, index) => Object.assign({}, item, { rank: index + 1 }))
+    this.setData({ hotTab: tab, hotEntries: ranked, hotPodium: ranked.slice(0, 3), hotRest: ranked.slice(3, 5) })
   },
 
   scheduleHotRefresh: function () {
@@ -256,8 +258,8 @@ Page({
       const dailyItems = weekItems
         .filter(item => item.timeValue >= periods.todayStart.getTime() && item.timeValue <= periods.nowTime && item.timeValue < periods.todayEnd.getTime())
         .sort(sortByHot)
-        .slice(0, 10)
-      const weeklyItems = weekItems.sort(sortByHot).slice(0, 10)
+        .slice(0, 5)
+      const weeklyItems = weekItems.sort(sortByHot).slice(0, 5)
 
       this.setData({ dailyHot: dailyItems, weeklyHot: weeklyItems, hotLoading: false }, () => {
         const activeItems = this.data.hotTab === 'daily' ? this.data.dailyHot : this.data.weeklyHot

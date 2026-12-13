@@ -1,55 +1,61 @@
 <view class="container">
   <view class="header">
     <view class="header-top">
-      <view class="home-title-row">
-        <text class="title">家庭动态</text>
+      <view class="welcome-block">
+        <view class="welcome-copy">
+          <view class="greeting-line"><text class="greeting">Hey,</text></view>
+          <view class="greeting-line"><text class="greeting-name">{{greetingName}}</text></view>
+        </view>
+        <image class="greeting-illustration" src="/images/home-illustrations/03-home-greeting.svg" mode="aspectFit" />
+      </view>
+
+      <view class="header-actions">
         <picker mode="date" value="{{selectedDate}}" bindchange="onDateChange">
           <view class="date-chip">
             <text>{{selectedDateLabel}}</text>
-            <text class="date-arrow">⌄</text>
+            <view class="date-arrow"></view>
           </view>
         </picker>
-      </view>
-
-      <view class="msg-icon-wrapper" bindtap="goToMessage">
-        <image class="msg-icon" src="/images/icons/mail.png" mode="aspectFit" />
-        <text class="red-dot" wx:if="{{unreadCount > 0}}">{{unreadCount > 99 ? '99+' : unreadCount}}</text>
+        <view class="msg-icon-wrapper" bindtap="goToMessage">
+          <image class="msg-icon" src="/images/icons/mail.png" mode="aspectFit" />
+          <text class="red-dot" wx:if="{{unreadCount > 0}}">{{unreadCount > 99 ? '99+' : unreadCount}}</text>
+        </view>
       </view>
     </view>
+
+    <text class="greeting-subtitle">今天也和家人保持联络</text>
 
     <view class="city-weather-panel">
       <view class="city-weather-row">
         <view class="weather-column">
-          <view class="weather-card-top"><text class="city-card-nick">{{ownCityCard.nickName || '我'}}</text></view>
-          <text class="city-card-name">{{ownCityCard.cityName || '未设置城市'}}</text>
-          <view class="weather-card-footer">
-            <text class="city-card-time">{{ownCityCard.localTime || '--:--'}}</text>
-            <view class="city-weather-line" wx:if="{{ownCityCard.weather}}">
-              <view class="weather-symbol weather-sun" wx:if="{{ownCityCard.weather.weatherCode === 0}}"></view>
-              <view class="weather-symbol weather-cloud" wx:else></view>
-              <text>{{ownCityCard.weather.temp}}°</text>
-            </view>
-            <text class="weather-unavailable" wx:else>设置城市以查看天气</text>
+          <view class="weather-card-top">
+            <text class="weather-card-title">{{ownCityCard.nickName || '我'}} · {{ownCityCard.cityName || '未设置城市'}}</text>
           </view>
+          <view class="weather-card-main">
+            <text class="city-card-time">{{ownCityCard.localTime || '--:--'}}</text>
+            <view class="weather-temp-group" wx:if="{{ownCityCard.weather}}">
+              <view class="weather-symbol {{ownCityCard.weather.iconClass}}"></view>
+              <text class="weather-temperature">{{ownCityCard.weather.temp}}°</text>
+            </view>
+          </view>
+          <text class="weather-caption">当地时间</text>
         </view>
 
         <view class="weather-column family-weather-column" wx:if="{{showFamilyCityPicker}}">
           <view class="weather-card-top">
-            <text class="city-card-nick">{{familyCityCard.nickName}}</text>
+            <text class="weather-card-title">{{familyCityCard.nickName}} · {{familyCityCard.cityName}}</text>
             <picker mode="selector" range="{{familyCityOptions}}" range-key="pickerLabel" bindchange="onFamilyCityChange">
-              <view class="city-picker-trigger"><text>切换</text><text class="city-picker-arrow">⌄</text></view>
+              <view class="city-picker-trigger"><text>⌄</text></view>
             </picker>
           </view>
-          <text class="city-card-name">{{familyCityCard.cityName}}</text>
-          <view class="weather-card-footer">
+          <view class="weather-card-main">
             <text class="city-card-time">{{familyCityCard.localTime}}</text>
-            <view class="city-weather-line" wx:if="{{familyCityCard.weather}}">
-              <view class="weather-symbol weather-sun" wx:if="{{familyCityCard.weather.weatherCode === 0}}"></view>
-              <view class="weather-symbol weather-cloud" wx:else></view>
-              <text>{{familyCityCard.weather.temp}}°</text>
+            <view class="weather-temp-group" wx:if="{{familyCityCard.weather}}">
+              <view class="weather-symbol {{familyCityCard.weather.iconClass}}"></view>
+              <text class="weather-temperature">{{familyCityCard.weather.temp}}°</text>
             </view>
-            <text class="weather-unavailable" wx:else>天气暂不可用</text>
           </view>
+          <text class="weather-caption">家人城市实时天气</text>
         </view>
         <view class="weather-column family-weather-column family-same-zone" wx:elif="{{hasFamily}}">
           <view class="weather-card-top"><text class="city-card-nick">家人</text></view>
@@ -64,46 +70,40 @@
 
     <view class="home-search">
       <view class="search-glass" bindtap="submitSearch" aria-label="搜索"></view>
-      <input class="home-search-input" value="{{searchKeyword}}" placeholder="搜索报备、分享内容..." confirm-type="search" bindinput="onSearchInput" bindconfirm="submitSearch" />
+      <input class="home-search-input" value="{{searchKeyword}}" placeholder="搜索报备、分享内容…" placeholder-class="home-search-placeholder" confirm-type="search" bindinput="onSearchInput" bindconfirm="submitSearch" />
     </view>
   </view>
 
-  <view class="posts-section">
+  <view class="posts-section {{posts.length > 0 ? 'has-posts' : 'no-posts'}}">
     <view class="posts-heading">
       <text class="posts-title">今日分享</text>
       <text class="posts-subtitle">左右滑动浏览</text>
     </view>
 
     <scroll-view class="posts-scroll" scroll-x="true" scroll-left="{{shareScrollLeft}}" scroll-with-animation="true" show-scrollbar="false" bindscroll="onPostsScroll" wx:if="{{posts.length > 0}}">
-      <view class="post-card post-card-horizontal" wx:for="{{posts}}" wx:key="_id" bindtap="goToPostDetail" data-id="{{item._id}}">
+      <view class="post-card post-card-horizontal {{item.title ? 'has-title' : ''}} {{item.displayImages.length ? 'has-images' : ''}}" wx:for="{{posts}}" wx:key="_id" bindtap="goToPostDetail" data-id="{{item._id}}">
         <view class="post-head">
           <view class="post-avatar">{{item.nickName[0]}}</view>
           <view class="post-author">
             <text class="post-name">{{item.nickName}}</text>
-            <text class="post-time">{{item.timeText}}</text>
-          </view>
-          <view class="share-mark">
-            <view class="share-bloom-petal petal-top"></view>
-            <view class="share-bloom-petal petal-right"></view>
-            <view class="share-bloom-petal petal-bottom"></view>
-            <view class="share-bloom-petal petal-left"></view>
-            <view class="share-bloom-center"></view>
+            <text class="post-time">{{item.displayTime || item.timeText}}</text>
           </view>
         </view>
         <text class="post-title" wx:if="{{item.title}}">{{item.title}}</text>
         <view class="post-content" user-select="true">{{item.content}}</view>
-        <view class="post-location" wx:if="{{item.locationName}}" catchtap="openPostLocation" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.locationName}}">
-          <image class="inline-icon" src="/images/icons/map-pinned.png" mode="aspectFit" /> {{item.locationName}}
+        <view class="post-meta" wx:if="{{item.locationName}}" catchtap="openPostLocation" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.locationName}}">
+          {{item.locationName}} · 分享给家人
         </view>
+        <text class="post-meta" wx:else>分享给家人</text>
         <view class="post-images" wx:if="{{item.displayImages.length > 0}}">
           <image wx:for="{{item.displayImages}}" wx:for-item="postImage" wx:key="*this" class="post-image" src="{{postImage}}" mode="aspectFill" catchtap="previewPostImage" data-current="{{postImage}}" data-urls="{{item.displayImages}}" />
         </view>
         <view class="post-actions">
           <view class="post-action-like {{item.isLiked ? 'liked' : ''}}" catchtap="togglePostLike" data-id="{{item._id}}" data-liked="{{item.isLiked}}">
-              <image class="like-heart-icon {{item.isLiked ? 'liked' : ''}}" src="/images/icons/heart.png" mode="aspectFit" />
-              <text>{{item.likes || 0}}</text>
+            <image class="like-heart-icon" src="{{item.isLiked ? '/images/icons/heart-filled.svg' : '/images/icons/heart.png'}}" mode="aspectFit" />
+            <text>{{item.likes || 0}}</text>
           </view>
-          <view class="post-comment-count"><image class="inline-icon" src="/images/icons/message-square-more.png" mode="aspectFit" /><text>{{item.commentCount || 0}} 条评论 · 点开查看</text></view>
+          <view class="post-comment-count"><image class="post-comment-icon" src="/images/icons/message-square-more.png" mode="aspectFit" /><text>{{item.commentCount || 0}}</text></view>
         </view>
       </view>
     </scroll-view>
@@ -113,9 +113,15 @@
     </view>
 
     <view class="posts-empty" wx:if="{{posts.length === 0}}">
+      <image class="posts-empty-illustration" src="/images/home-illustrations/02-today-share.svg" mode="aspectFit" />
       <text wx:if="{{familyId}}">这一天还没有分享，留一个位置给日常小故事</text>
       <text wx:else>加入家庭后，这里会显示家人的分享</text>
     </view>
+  </view>
+
+  <view class="reports-heading">
+    <text class="reports-title">报备记录</text>
+    <text class="reports-count">{{allReports.length}} 条</text>
   </view>
 
   <view class="filter-bar">
@@ -125,27 +131,17 @@
     <view class="filter-item {{currentFilter === 'mood' ? 'active' : ''}}" bindtap="changeFilter" data-type="mood">心情</view>
   </view>
 
-  <view class="reports-heading">
-    <text class="reports-title">报备记录</text>
-    <text class="reports-count">{{allReports.length}} 条</text>
-  </view>
-
   <view class="list" wx:if="{{reports.length > 0}}">
     <view class="card report-card" wx:for="{{reports}}" wx:key="_id"
       bindtap="goToDetail"
       bindlongpress="deleteReport"
       data-id="{{item._id}}"
       data-name="{{item.nickName}}">
-      <view class="card-top">
-        <view class="avatar">{{item.nickName[0]}}</view>
-        <view class="info">
-          <text class="name">{{item.nickName}}</text>
-          <text class="time">{{item.timeText}}</text>
-        </view>
-        <view class="tag-area">
-          <view class="tag">{{item.typeText}}</view>
-          <view class="comment-badge" wx:if="{{item.commentCount > 0}}"><image class="inline-icon" src="/images/icons/message-square-more.png" mode="aspectFit" /> {{item.commentCount}}</view>
-        </view>
+      <view class="report-card-top">
+        <view class="tag">{{item.typeText}}</view>
+        <text class="report-author">{{item.nickName}}</text>
+        <text class="report-meta-separator">·</text>
+        <text class="report-clock-time">{{item.clockTime || item.timeText}}</text>
       </view>
 
       <view class="content content-text" user-select="true">{{item.content}}</view>
@@ -164,17 +160,20 @@
       </view>
 
       <view class="card-footer">
+        <text class="report-visibility">{{item.relativeTime || item.timeText}} · 家人可见</text>
         <view class="like-btn {{item.isLiked ? 'liked' : ''}}" catchtap="toggleLike" data-id="{{item._id}}" data-liked="{{item.isLiked}}">
-          <image class="like-icon {{item.isLiked ? 'liked' : ''}}" src="/images/icons/heart.png" mode="aspectFit" />
-          <text class="like-count">{{item.likes || 0}} 赞</text>
+          <image class="like-heart-icon" src="{{item.isLiked ? '/images/icons/heart-filled.svg' : '/images/icons/heart.png'}}" mode="aspectFit" />
+          <text class="like-count">{{item.likes || 0}}</text>
         </view>
       </view>
     </view>
   </view>
 
   <view class="reports-empty" wx:if="{{reports.length === 0}}">
-    <text wx:if="{{familyId}}">这一天还没有报备</text>
-    <text wx:else>加入家庭后，这里会显示家人的报备</text>
+    <image class="reports-empty-illustration" src="/images/home-illustrations/01-report-empty.svg" mode="aspectFit" />
+    <text class="reports-empty-label" wx:if="{{familyId}}">这一天还没有报备</text>
+    <text class="reports-empty-label" wx:else>加入家庭后，这里会显示家人的报备</text>
     <button class="empty-btn" wx:if="{{familyId}}" bindtap="goToPublish">去发布报备</button>
   </view>
+  <delete-confirm id="delete-confirm" bind:confirm="handleDeleteConfirm" bind:cancel="handleDeleteCancel" />
 </view>

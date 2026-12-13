@@ -12,7 +12,11 @@
     <text class="timeline-note">按时间排列</text>
   </view>
 
-  <view wx:if="{{loading}}" class="empty">正在整理动态…</view>
+  <view wx:if="{{loading}}" class="empty-state">
+    <view class="empty-dots"><view class="empty-dot"></view><view class="empty-dot"></view><view class="empty-dot"></view></view>
+    <text class="empty-title">家人的动态正在赶来</text>
+    <text class="empty-copy">正在整理动态…</text>
+  </view>
   <view class="activity-list" wx:elif="{{activities.length > 0}}">
     <view class="activity-card {{item.kind === 'post' ? 'post-card' : 'report-card'}}" wx:for="{{activities}}" wx:key="_id" bindtap="openActivity" data-id="{{item._id}}" data-kind="{{item.kind}}">
       <view class="activity-top">
@@ -33,5 +37,9 @@
       <view class="activity-open">点开查看详情</view>
     </view>
   </view>
-  <view wx:else class="empty">{{emptyText}}</view>
+  <view wx:else class="empty-state">
+    <view class="empty-dots"><view class="empty-dot"></view><view class="empty-dot"></view><view class="empty-dot"></view></view>
+    <text class="empty-title">{{reportOnly ? '还没有报备' : '这里还静悄悄的'}}</text>
+    <text class="empty-copy">{{emptyText}}</text>
+  </view>
 </view>

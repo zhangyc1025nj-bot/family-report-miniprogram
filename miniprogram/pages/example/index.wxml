@@ -49,6 +49,7 @@
     </view>
   </view>
 </block>
+<delete-confirm id="delete-confirm" bind:confirm="handleDeleteConfirm" bind:cancel="handleDeleteCancel" />
 
 <block wx:if="{{ type === 'createCollection' }}">
   <view class="page-container">
@@ -86,7 +87,7 @@
         <!-- <view class="code_box_record_detail">{{item.sales}}</view> -->
         <input style="background-color: rgba(0, 0, 0, 0.03)" class="code_box_record_detail" bindinput="bindInput" data-index="{{index}}" value="{{item.sales}}" type="number"></input>
         <view class="code_box_record_detail">
-          <button style="font-size: 12px" bind:tap="deleteRecord" data-id="{{item._id}}">删除</button>
+          <image class="example-delete-icon" src="/images/icons/trash.png" mode="aspectFit" bindtap="deleteRecord" data-id="{{item._id}}" />
         </view>
       </view>
     </view>

@@ -1,6 +1,7 @@
 const db = wx.cloud.database()
 const { getFamilyMediaUrls, toDisplayImage } = require('../../utils/family-media')
 const { resolveFamilyMembership } = require('../../utils/family')
+const { syncTabBar } = require('../../utils/tab-bar')
 
 Page({
   data: {
@@ -30,6 +31,7 @@ Page({
   // 注意：从地图或相册返回也会触发 onShow。
   // 这里只恢复编辑数据，不能在普通情况下清空表单。
   onShow: function () {
+    syncTabBar(this)
     this.loadMentionMembers()
     const editData = wx.getStorageSync('edit_report_temp')
     if (editData && editData.id) {
@@ -294,6 +296,13 @@ Page({
       })
       .then(() => {
         wx.hideLoading()
+        // 新报备按服务器创建时间归入当天；返回首页时切回本地今天，避免旧的日期筛选隐藏刚发布的内容。
+        if (!editId) {
+          const now = new Date()
+          const today = `${now.getFullYear()}-${('0' + (now.getMonth() + 1)).slice(-2)}-${('0' + now.getDate()).slice(-2)}`
+          wx.setStorageSync('homeSelectedDate', today)
+        }
+        wx.setStorageSync('homeResetReportFilter', true)
         this.setData({
           content: '',
           images: [],

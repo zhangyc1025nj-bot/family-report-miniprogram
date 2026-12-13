@@ -1,0 +1,31 @@
+<view class="planner-page">
+  <view class="ornament"></view>
+  <view class="page-heading">家庭计划簿</view>
+  <view class="page-subtitle">重要日子 · 海运清单 · 家人共同编辑</view>
+  <view class="tabs"><view class="tab {{tab==='events'?'active':''}}" data-tab="events" bindtap="switchTab">重要事件</view><view class="tab {{tab==='shipment'?'active':''}}" data-tab="shipment" bindtap="switchTab">海运清单</view></view>
+
+  <view wx:if="{{tab==='events'}}" class="section">
+    <scroll-view class="table-scroll" scroll-x="true" enhanced="true" show-scrollbar="true"><view class="table events-table"><view class="tr th"><text>事件</text><text>类别</text><text>日期</text><text>编辑人</text><text>操作</text></view><view wx:for="{{events}}" wx:key="_id" class="tr"><text>{{item.title}}</text><text>{{item.eventType || item.category || '重要事件'}}</text><text>{{item.deliveryDate || '待定'}}</text><text>{{item.editorName}}</text><view class="actions"><text data-item="{{item}}" bindtap="editItem">编辑</text><image class="action-trash" src="/images/icons/trash.png" mode="aspectFit" data-id="{{item._id}}" bindtap="deleteItem" /></view></view></view></scroll-view>
+    <view wx:if="{{!events.length}}" class="empty">还没有重要事件，添加一个吧。</view>
+  </view>
+
+  <view wx:if="{{tab==='shipment'}}" class="section">
+    <scroll-view class="table-scroll" scroll-x="true" enhanced="true" show-scrollbar="true"><view class="table ship-table"><view class="tr th"><text>打包</text><text>物品类别</text><text>物品名称</text><text>件数</text><text>预计送达日期</text><text>送货地址</text><text>编辑人</text><text>操作</text></view><view wx:for="{{items}}" wx:key="_id" class="tr {{item.packed?'packed':''}}"><view class="check-cell" data-item="{{item}}" bindtap="togglePacked"><text class="checkbox">{{item.packed?'✓':''}}</text></view><text>{{item.category || '—'}}</text><text>{{item.title}}</text><text>{{item.quantity}}</text><text>{{item.deliveryDate || '待定'}}</text><text class="address">{{item.address || '未填写'}}</text><text>{{item.editorName}}</text><view class="actions"><text data-item="{{item}}" bindtap="editItem">编辑</text><image class="action-trash" src="/images/icons/trash.png" mode="aspectFit" data-id="{{item._id}}" bindtap="deleteItem" /></view></view></view></scroll-view>
+    <view wx:if="{{!items.length}}" class="empty">海运清单还是空的，添加第一件物品吧。</view>
+  </view>
+
+  <button class="add-button" bindtap="openForm">＋ 新增{{tab==='events'?'重要事件':'物品'}}</button>
+  <view class="sync-note" wx:if="{{familyId}}">与家庭成员实时共享 · 当前编辑人：{{editorName || '请先设置称呼'}}</view>
+  <view wx:else class="sync-note">加入家庭后即可和家人共同编辑</view>
+
+  <view class="mask" wx:if="{{showForm}}"><view class="form-panel"><view class="form-title">{{editingId?'修改':'新增'}}{{form.kind==='event'?'重要事件':'海运物品'}}</view>
+    <input class="field" data-field="title" value="{{form.title}}" bindinput="input" placeholder="{{form.kind==='event'?'事件名称（如航班、考试）':'物品名称'}}" />
+    <input wx:if="{{form.kind==='shipment'}}" class="field" data-field="category" value="{{form.category}}" bindinput="input" placeholder="物品类别（衣物、食品等）" />
+    <picker wx:if="{{form.kind==='event'}}" mode="selector" range="{{eventTypes}}" bindchange="eventTypeChange"><view class="field picker">事件类型：{{form.eventType}}　⌄</view></picker>
+    <input wx:if="{{form.kind==='shipment'}}" class="field" type="number" data-field="quantity" value="{{form.quantity}}" bindinput="input" placeholder="件数" />
+    <picker mode="date" value="{{form.deliveryDate}}" bindchange="dateChange"><view class="field picker">{{form.kind==='event'?'事件日期':'预计送达日期'}}：{{form.deliveryDate || '请选择日期'}}</view></picker>
+    <textarea wx:if="{{form.kind==='shipment'}}" class="field address-input" data-field="address" value="{{form.address}}" bindinput="input" placeholder="完整送货地址" />
+    <view class="form-actions"><button class="cancel" bindtap="closeForm">取消</button><button class="save" bindtap="saveItem">保存并同步</button></view>
+  </view></view>
+  <delete-confirm id="delete-confirm" bind:confirm="handleDeleteConfirm" bind:cancel="handleDeleteCancel" />
+</view>

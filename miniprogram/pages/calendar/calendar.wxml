@@ -1,8 +1,10 @@
-<view class="calendar-container">
+<view class="calendar-container {{selectedDay ? 'selected-day' : ''}} {{selectedDay && selectedDayItems.length === 0 ? 'empty-day' : ''}}">
   <view class="calendar-header">
     <view class="month-title-area">
-      <text class="month-title">{{year}}年{{month}}月</text>
-      <!-- 👇 点击直接跳转到事件页面 -->
+      <view class="month-heading">
+        <text class="month-title">{{year}}年{{month}}月</text>
+        <image class="calendar-illustration" src="/images/calendar-illustration.svg" mode="aspectFit" />
+      </view>
       <view class="add-event-btn" bindtap="goToEvents">
         <image class="star-plus-icon" src="/images/icons/star-plus.png" mode="aspectFit" />
       </view>
@@ -10,31 +12,33 @@
     <text class="subtitle">圆点有报备 · 星标有事件 · 绿点为预计送达</text>
   </view>
 
-  <view class="week-days">
-    <view class="week-item">日</view>
-    <view class="week-item">一</view>
-    <view class="week-item">二</view>
-    <view class="week-item">三</view>
-    <view class="week-item">四</view>
-    <view class="week-item">五</view>
-    <view class="week-item">六</view>
-  </view>
+  <view class="calendar-board">
+    <view class="week-days">
+      <view class="week-item">日</view>
+      <view class="week-item">一</view>
+      <view class="week-item">二</view>
+      <view class="week-item">三</view>
+      <view class="week-item">四</view>
+      <view class="week-item">五</view>
+      <view class="week-item">六</view>
+    </view>
 
-  <view class="days-grid">
-    <block wx:for="{{days}}" wx:key="index">
-      <view class="day-item {{item.empty ? 'empty' : ''}} {{item.hasReport ? 'has-report' : ''}} {{item.hasEvent ? 'has-event' : ''}} {{item.hasShipping ? 'has-shipping' : ''}} {{selectedDay == item.day ? 'selected' : ''}}" 
-            wx:if="{{!item.empty}}" 
-            bindtap="selectDay" 
-            data-day="{{item.day}}">
-        <text class="day-num">{{item.day}}</text>
-        <text class="star-mark" wx:if="{{item.hasEvent}}">★</text>
-        <view class="calendar-markers">
-          <view class="dot" wx:if="{{item.hasReport}}"></view>
-          <view class="shipping-dot" wx:if="{{item.hasShipping}}"></view>
+    <view class="days-grid">
+      <block wx:for="{{days}}" wx:key="index">
+        <view class="day-item {{item.empty ? 'empty' : ''}} {{item.hasReport ? 'has-report' : ''}} {{item.hasEvent ? 'has-event' : ''}} {{item.hasShipping ? 'has-shipping' : ''}} {{selectedDay == item.day ? 'selected' : ''}}"
+              wx:if="{{!item.empty}}"
+              bindtap="selectDay"
+              data-day="{{item.day}}">
+          <text class="day-num">{{item.day}}</text>
+          <text class="star-mark" wx:if="{{item.hasEvent}}">★</text>
+          <view class="calendar-markers">
+            <view class="dot" wx:if="{{item.hasReport}}"></view>
+            <view class="shipping-dot" wx:if="{{item.hasShipping}}"></view>
+          </view>
         </view>
-      </view>
-      <view class="day-item empty" wx:else></view>
-    </block>
+        <view class="day-item empty" wx:else></view>
+      </block>
+    </view>
   </view>
 
   <view class="selected-day-section" wx:if="{{selectedDay}}">
@@ -46,7 +50,10 @@
         <text class="day-plan-meta">{{item.subtitle}}</text>
       </view>
     </view>
-    <view class="day-plan-empty" wx:if="{{selectedDayItems.length === 0}}">当天没有重要事件或预计送达安排</view>
+    <view class="day-plan-empty" wx:if="{{selectedDayItems.length === 0}}">
+      <image class="day-plan-empty-illustration" src="/images/calendar-empty-illustration.svg" mode="aspectFit" />
+      <text class="day-plan-empty-copy">当天没有重要事件或预计送达安排</text>
+    </view>
   </view>
 
   <view class="events-section" wx:if="{{upcomingEvents.length > 0}}">
@@ -64,8 +71,11 @@
               <text class="event-date">{{item.dateStr}}</text>
             </view>
             <view class="event-countdown">
-              <text class="cd-num">{{item.daysLeft === 0 ? '今天' : item.daysLeft}}</text>
-              <text class="cd-text" wx:if="{{item.daysLeft > 0}}">天后</text>
+              <image wx:if="{{item.kind === 'shipping'}}" class="shipping-countdown-illustration" src="/images/shipping-coming-illustration.svg" mode="aspectFit" />
+              <view class="event-countdown-copy">
+                <text class="cd-num">{{item.daysLeft === 0 ? '今天' : item.daysLeft}}</text>
+                <text class="cd-text" wx:if="{{item.daysLeft > 0}}">天后</text>
+              </view>
             </view>
           </view>
         </view>

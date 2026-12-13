@@ -28,6 +28,15 @@ async function addEvent(openid, familyId, event) {
   return { success: true, id: result._id }
 }
 
+async function deleteEvent(familyId, event) {
+  const id = String(event.id || '').trim()
+  if (!id) throw new Error('缺少重要事件编号')
+  const rows = await db.collection('events').where({ _id: id, familyId }).limit(1).get()
+  if (!rows.data || !rows.data.length) throw new Error('重要事件不存在或不属于当前家庭')
+  await db.collection('events').doc(id).remove()
+  return { success: true }
+}
+
 async function addShippingItem(openid, familyId, event) {
   const nickName = String(event.nickName || '家人').trim().slice(0, 40) || '家人'
   const result = await db.collection('shipping_list').add({ data: {
@@ -152,6 +161,7 @@ exports.main = async event => {
       case 'getEventsAndShipping': return await getEventsAndShipping(familyId)
       case 'getSupplySuggestions': return await getSupplySuggestions(familyId)
       case 'addEvent': return await addEvent(openid, familyId, event)
+      case 'deleteEvent': return await deleteEvent(familyId, event)
       case 'addShippingItem': return await addShippingItem(openid, familyId, event)
       case 'updateShippingItem': return await updateShippingItem(openid, familyId, event)
       case 'deleteShippingItem': return await deleteShippingItem(familyId, event)

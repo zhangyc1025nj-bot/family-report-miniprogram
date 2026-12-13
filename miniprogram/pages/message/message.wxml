@@ -1,25 +1,57 @@
 <view class="message-container">
   <view class="header">
     <text class="title">互动消息</text>
-    <view class="subtitle">家人给你的点赞和留言都在这里</view>
-  </view>
-
-  <view class="msg-list" wx:if="{{messages.length > 0}}">
-    <view class="msg-card" wx:for="{{messages}}" wx:key="_id" bindtap="goToDetail" data-id="{{item.targetId}}" data-target-type="{{item.targetType}}">
-      <view class="avatar">{{item.nickName[0]}}</view>
-      <view class="msg-content">
-        <view class="msg-top">
-          <text class="msg-name">{{item.nickName}}</text>
-          <text class="msg-action">{{item.actionText}}</text>
-          <text class="msg-time">{{item.timeText}}</text>
-        </view>
-        <view class="msg-text" wx:if="{{item.actionType === 'comment'}}">"{{item.content}}"</view>
-        <view class="msg-text" wx:else>❤️ 觉得很赞</view>
-      </view>
+    <text class="subtitle">家人给你的点赞和留言都在这里</text>
+    <view class="unread-summary" wx:if="{{unreadCount > 0}}">
+      <text class="unread-number">{{unreadCount > 99 ? '99+' : unreadCount}}</text>
+      <text>条未读</text>
     </view>
   </view>
 
+  <view class="msg-list" wx:if="{{messages.length > 0}}">
+    <view
+      class="msg-card {{item.isRead ? 'is-read' : 'is-unread'}}"
+      wx:for="{{messages}}"
+      wx:key="_id"
+      bindtap="openMessage"
+      data-id="{{item._id}}"
+      data-target-type="{{item.targetType}}"
+      data-action-type="{{item.actionType}}"
+    >
+      <view class="avatar">{{item.avatarText}}</view>
+      <view class="msg-content">
+        <view class="msg-top">
+          <view class="msg-copy">
+            <text class="msg-name">{{item.nickName}}</text>
+            <text class="msg-action">{{item.actionText}}</text>
+          </view>
+          <view class="msg-meta">
+            <text class="msg-time">{{item.timeText}}</text>
+            <text class="unread-label" wx:if="{{!item.isRead}}">未读</text>
+          </view>
+        </view>
+        <view class="msg-detail {{item.actionType === 'comment' ? 'comment-detail' : 'like-detail'}}">
+          <image
+            class="detail-icon"
+            wx:if="{{item.actionType === 'like'}}"
+            src="/images/icons/heart-filled.svg"
+            mode="aspectFit"
+          />
+          <image
+            class="detail-icon comment-icon"
+            wx:else
+            src="/images/icons/message-square-more.png"
+            mode="aspectFit"
+          />
+          <text class="detail-text">{{item.detailText}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="list-footer" wx:if="{{loadingMore}}">正在加载更多消息…</view>
+    <view class="list-footer" wx:elif="{{!hasMore}}">没有更多消息了</view>
+  </view>
+
   <view class="empty" wx:else>
-    <text>暂时没有新消息哦~</text>
+    <text>暂时没有互动消息</text>
   </view>
 </view>

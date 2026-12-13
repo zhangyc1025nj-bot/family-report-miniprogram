@@ -1,4 +1,4 @@
-@import "pages/styles/crayon.wxss";
+@import "styles/crayon.wxss";
 
 /* 全局绘本蜡笔风格：页面功能和结构仍由各页面文件负责 */
 page {

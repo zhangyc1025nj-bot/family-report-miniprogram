@@ -98,7 +98,7 @@ Page({
       })
   },
 
-    openResult: function (e) {
+  openResult: function (e) {
     const id = e.currentTarget.dataset.id
     const type = e.currentTarget.dataset.type
     if (!id) return

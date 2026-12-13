@@ -1,4 +1,6 @@
 // pages/exampleDetail/index.js
+const { openDeleteConfirm, cancelDeleteConfirm, confirmDeleteAction } = require('../../utils/delete-confirm')
+
 Page({
   data: {
     type: "",
@@ -160,35 +162,24 @@ Page({
   },
 
   deleteRecord(e) {
-    // 调用云函数删除记录
-    wx.showLoading({
-      title: "删除中...",
-    });
-    wx.cloud
-      .callFunction({
-        name: "quickstartFunctions",
-        data: {
-          type: "deleteRecord",
-          data: {
-            _id: e.currentTarget.dataset.id,
-          },
-        },
-      })
-      .then((resp) => {
-        wx.showToast({
-          title: "删除成功",
-        });
-        this.getRecord(); // 刷新列表
-        wx.hideLoading();
-      })
-      .catch((e) => {
-        wx.showToast({
-          title: "删除失败",
-          icon: "none",
-        });
-        wx.hideLoading();
-      });
+    const id = e.currentTarget.dataset.id
+    openDeleteConfirm(this, { title: '删除记录', content: '确定删除这条示例记录吗？' }, () => {
+      wx.showLoading({ title: '删除中...' })
+      wx.cloud.callFunction({ name: 'quickstartFunctions', data: { type: 'deleteRecord', data: { _id: id } } })
+        .then(() => {
+          wx.hideLoading()
+          wx.showToast({ title: '删除成功' })
+          this.getRecord()
+        })
+        .catch(() => {
+          wx.hideLoading()
+          wx.showToast({ title: '删除失败', icon: 'none' })
+        })
+    })
   },
+
+  handleDeleteConfirm() { confirmDeleteAction(this) },
+  handleDeleteCancel() { cancelDeleteConfirm(this) },
 
   // 输入框事件
   onInsertRegionInput(e) {

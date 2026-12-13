@@ -1,3 +1,5 @@
+const { syncTabBar } = require('../../utils/tab-bar')
+
 Page({
   data: {
     nickName: '',
@@ -5,6 +7,7 @@ Page({
   },
 
   onShow: function () {
+    syncTabBar(this)
     const nickName = wx.getStorageSync('myNickName') || ''
     this.setData({
       nickName,

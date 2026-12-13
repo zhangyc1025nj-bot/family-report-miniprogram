@@ -50,8 +50,8 @@ page {
 /* 👇 修复：修改和删除加上了边框 */
 .action-right { display: flex; align-items: center; gap: 24rpx; }
 .edit-btn { font-size: 28rpx; color: #3d2b1f; padding: 8rpx 20rpx; letter-spacing: 0.1em; border: 1px solid #3d2b1f; }
-.delete-report-btn { display: flex; align-items: center; font-size: 28rpx; color: #8b1a1a; padding: 8rpx 20rpx; letter-spacing: 0.1em; border: 1px solid #8b1a1a; }
-.trash-icon { width: 28rpx; height: 28rpx; margin-right: 6rpx; }
+.delete-report-btn { display: flex; align-items: center; justify-content: center; width: 60rpx; height: 60rpx; box-sizing: border-box; color: #8b1a1a; border: 2rpx solid #3d2b1f; border-radius: 12rpx; background: #f5d7ce; box-shadow: 4rpx 4rpx 0 #d8b84f; }
+.trash-icon { width: 32rpx; height: 32rpx; }
 
 /* 评论区 */
 .comments-section { background: transparent; border-radius: 0; padding: 32rpx 0; }

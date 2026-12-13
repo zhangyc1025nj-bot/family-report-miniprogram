@@ -47,7 +47,7 @@ function getCommentTarget(item, postMap, reportMap) {
   }
 }
 
-async function loadDataForUser(openid) {
+async function loadDataForUser(openid, offset, pageSize) {
   const [comments, reports, posts, likes] = await Promise.all([
     getAll('comments'),
     getAll('reports'),
@@ -60,8 +60,6 @@ async function loadDataForUser(openid) {
   posts.forEach(item => { postMap[item._id] = item })
 
   const messages = []
-  const commentsToMark = []
-
   comments.forEach(item => {
     const route = getCommentTarget(item, postMap, reportMap)
     const { isPostComment, target, recipientOpenid } = route
@@ -81,7 +79,6 @@ async function loadDataForUser(openid) {
       timeText: formatTime(item.createTime),
       isRead: item.isRead === true
     })
-    if (item.isRead !== true) commentsToMark.push({ item, recipientOpenid })
   })
 
   likes.forEach(item => {
@@ -134,22 +131,59 @@ async function loadDataForUser(openid) {
     })
   })
 
-  const db = cloud.database()
-  const updates = []
-  commentsToMark.forEach(({ item, recipientOpenid }) => {
-    const data = { isRead: true }
-    if (!item.recipientOpenid) data.recipientOpenid = recipientOpenid
-    if (!item.targetType) data.targetType = item.postId ? 'post' : 'report'
-    if (!item.targetId) data.targetId = item.postId || item.reportId || ''
-    updates.push(db.collection('comments').doc(item._id).update({ data }))
-  })
-  likes.filter(item => item.isRead !== true).forEach(item => {
-    updates.push(db.collection('message_likes').doc(item._id).update({ data: { isRead: true } }))
-  })
-  if (updates.length) await Promise.all(updates)
-
   messages.sort((a, b) => toTime(b.createTime) - toTime(a.createTime))
-  return messages.slice(0, 100)
+  const unreadCount = messages.filter(item => item.isRead !== true).length
+  const start = Math.max(0, Number(offset) || 0)
+  const size = Math.max(1, Math.min(50, Number(pageSize) || 50))
+  return {
+    messages: messages.slice(start, start + size),
+    unreadCount,
+    hasMore: start + size < messages.length
+  }
+}
+
+async function markMessageRead(openid, event) {
+  const id = String(event.id || '').trim()
+  const actionType = event.actionType === 'comment' ? 'comment' : 'like'
+  if (!id || id.indexOf('legacy_') === 0) return { success: false, message: '消息编号无效' }
+
+  const db = cloud.database()
+  if (actionType === 'like') {
+    const result = await db.collection('message_likes').doc(id).get()
+    const item = result.data
+    if (!item || item.recipientOpenid !== openid || item._openid === openid) {
+      return { success: false, message: '无权更新这条消息' }
+    }
+    if (item.isRead === true) return { success: true, alreadyRead: true }
+    await db.collection('message_likes').doc(id).update({ data: { isRead: true } })
+    return { success: true, isRead: true }
+  }
+
+  const result = await db.collection('comments').doc(id).get()
+  const item = result.data
+  if (!item || item._openid === openid) return { success: false, message: '无权更新这条消息' }
+
+  const isPost = item.targetType === 'post' || !!item.postId
+  const targetId = isPost
+    ? (item.postId || item.targetId || '')
+    : (item.reportId || item.targetId || '')
+  const targetType = isPost ? 'post' : 'report'
+  const storedRecipient = item.recipientOpenid || item.toOpenid || ''
+  let recipientOpenid = storedRecipient
+
+  if (!recipientOpenid && targetId) {
+    const targetResult = await db.collection(isPost ? 'posts' : 'reports').doc(targetId).get()
+    recipientOpenid = targetResult.data && targetResult.data._openid || ''
+  }
+  if (recipientOpenid !== openid) return { success: false, message: '无权更新这条消息' }
+  if (item.isRead === true) return { success: true, alreadyRead: true }
+
+  const data = { isRead: true }
+  if (!item.recipientOpenid) data.recipientOpenid = recipientOpenid
+  if (!item.targetType) data.targetType = targetType
+  if (!item.targetId) data.targetId = targetId
+  await db.collection('comments').doc(id).update({ data })
+  return { success: true, isRead: true }
 }
 
 exports.main = async (event) => {
@@ -193,9 +227,13 @@ exports.main = async (event) => {
       return { success: true, unreadCount: unreadComments + unreadLikes }
     }
 
-    if (event.action === 'loadAndMarkRead') {
-      const messages = await loadDataForUser(openid)
-      return { success: true, messages }
+    if (event.action === 'loadMessages') {
+      const result = await loadDataForUser(openid, event.offset, event.pageSize)
+      return { success: true, messages: result.messages, unreadCount: result.unreadCount, hasMore: result.hasMore }
+    }
+
+    if (event.action === 'markRead') {
+      return await markMessageRead(openid, event)
     }
 
     return { success: false, message: '未知操作' }
