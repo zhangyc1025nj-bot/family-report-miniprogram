@@ -1,12 +1,48 @@
-# 云开发 quickstart
+# Goosenest
 
-这是云开发的快速启动指引，其中演示了如何上手使用云开发的三大基础能力：
+**Different time zones. Same home.**
 
-- 数据库：一个既可在小程序前端操作，也能在云函数中读写的 JSON 文档型数据库
-- 文件存储：在小程序前端直接上传/下载云端文件，在云开发控制台可视化管理
-- 云函数：在云端运行的代码，微信私有协议天然鉴权，开发者只需编写业务逻辑代码
+Goosenest is a WeChat Mini Program for international students who want to stay close to their families while living abroad. It gives families a shared space to check in, share everyday moments, and keep track of important plans across time zones.
 
-## 参考文档
+## What you can do
 
-- [云开发文档](https://developers.weixin.qq.com/miniprogram/dev/wxcloud/basis/getting-started.html)
+- **Check in with family:** Post a quick update so your family knows how you are doing.
+- **Share family moments:** Publish posts, photos, comments, and reactions in a family space.
+- **Keep track of dates:** Add important events to the calendar and see upcoming plans.
+- **Follow shipments and supplies:** Record parcels, delivery estimates, and family supply suggestions.
+- **Stay connected across time zones:** View local time and weather information for supported cities.
+- **Manage your profile:** Set your name and avatar, and revisit posts you have liked.
+
+## Built with
+
+- WeChat Mini Program
+- WeChat Cloud Development: cloud functions, database, and file storage
+- JavaScript, WXML, and WXSS
+
+## Run the project
+
+1. Install [WeChat DevTools](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html).
+2. Clone this repository and open the project root in WeChat DevTools.
+3. Create or select a WeChat Cloud Development environment, then update the environment ID in `miniprogram/app.js`.
+4. Deploy the cloud functions in the `cloudfunctions/` directory to that environment.
+5. Configure the cloud database and storage for your deployment, then compile and preview the Mini Program.
+
+Some features depend on cloud functions and cloud resources. A fresh environment needs its own configuration before the app can run correctly.
+
+## Project structure
+
+```text
+miniprogram/   Mini Program pages, components, styles, and assets
+cloudfunctions/ WeChat Cloud Development functions
+project.config.json WeChat DevTools project configuration
+```
+
+## Notes
+
+Goosenest is designed for family use. Access to family information depends on the family membership and cloud access configuration set up by the project owner. Do not commit credentials, private keys, or personal family data to this repository.
+
+## Name
+
+**Goosenest** is a small reminder that home can stay close, even when family members are far apart.
+
 
