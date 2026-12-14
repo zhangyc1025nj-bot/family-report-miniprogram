@@ -27,7 +27,6 @@
       <view class="choose-image" wx:if="{{images.length < 9}}" bindtap="chooseImages">
         <text class="image-plus">＋</text><text>添加照片</text>
       </view>
-      <image wx:if="{{images.length === 0}}" class="post-empty-illustration" src="/images/post-illustration.png" mode="aspectFit" />
     </view>
   </view>
 

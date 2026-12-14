@@ -1,5 +1,5 @@
 const db = wx.cloud.database()
-const cityUtils = require('../../utils/cities')
+const cityUtils = require('./cities')
 const familyUtils = require('../../utils/family')
 const searchCitiesLocal = cityUtils.searchCitiesLocal
 const resolveFamilyMembership = familyUtils.resolveFamilyMembership

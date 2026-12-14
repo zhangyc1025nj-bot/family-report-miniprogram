@@ -57,7 +57,7 @@
 
       <view wx:if="{{hotLoading}}" class="hot-empty">正在整理热度…</view>
       <view wx:elif="{{hotEntries.length === 0}}" class="hot-empty hot-empty-state">
-        <image class="hot-empty-illustration" src="/images/hot-empty-illustration.svg" mode="aspectFit" />
+        <image class="hot-empty-illustration" src="/images/calendar-empty-illustration.svg" mode="aspectFit" />
         <text class="hot-empty-title">热搜榜的主角还没登场！</text>
         <text class="hot-empty-hint">来条报备或分享，让家里的榜单热闹起来。</text>
       </view>

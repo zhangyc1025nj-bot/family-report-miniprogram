@@ -6,6 +6,7 @@ Page({
     openid: '',
     avatarUrl: '',
     reportOnly: false,
+    postsOnly: false,
     activityHeading: 'Ta 的动态',
     summaryText: '',
     emptyText: 'Ta 还没有发布过报备或帖子。',
@@ -26,13 +27,15 @@ Page({
     const openid = decodeOption(options.openid)
     const avatarUrl = decodeOption(options.avatarUrl)
     const reportOnly = options.scope === 'reports'
+    const postsOnly = options.scope === 'posts'
     this.setData({
       nickName,
       openid,
       avatarUrl: avatarUrl || '/images/icons/avatar.png',
       reportOnly,
-      activityHeading: reportOnly ? '报备记录' : 'Ta 的动态',
-      emptyText: reportOnly ? '还没有报备记录。' : 'Ta 还没有发布过报备或帖子。'
+      postsOnly,
+      activityHeading: reportOnly ? '报备记录' : (postsOnly ? '家庭帖子' : 'Ta 的动态'),
+      emptyText: reportOnly ? '还没有报备记录。' : (postsOnly ? '还没有家庭帖子。' : 'Ta 还没有发布过报备或帖子。')
     })
     wx.setNavigationBarTitle({ title: nickName })
     wx.cloud.callFunction({ name: 'getUserOpenId' }).then(result => {
@@ -45,16 +48,16 @@ Page({
       })
     }).then(membership => {
       if (!membership.familyId) throw new Error('请先加入家庭后查看家人动态')
-      return this.loadMemberActivities(openid, nickName, reportOnly, membership.familyId)
+      return this.loadMemberActivities(openid, nickName, reportOnly, postsOnly, membership.familyId)
     }).catch(error => {
       console.error('验证家庭动态范围失败：', error)
       this.setData({ loading: false, activities: [], emptyText: '加入家庭后才能查看家人动态。' })
     })
   },
 
-  loadMemberActivities: function (openid, nickName, reportOnly, familyId) {
-    wx.showLoading({ title: reportOnly ? '加载报备...' : '加载动态...' })
-    wx.cloud.callFunction({ name: 'familyContent', data: { action: 'getMemberActivities', openid, nickName, reportOnly } }).then(response => {
+  loadMemberActivities: function (openid, nickName, reportOnly, postsOnly, familyId) {
+    wx.showLoading({ title: reportOnly ? '加载报备...' : (postsOnly ? '加载帖子...' : '加载动态...') })
+    wx.cloud.callFunction({ name: 'familyContent', data: { action: 'getMemberActivities', openid, nickName, reportOnly, postsOnly } }).then(response => {
       const result = response && response.result
       if (!result || !result.success) throw new Error((result && result.message) || '家人动态读取失败')
       const reports = result.reports || []
@@ -73,7 +76,7 @@ Page({
       return getFamilyMediaUrls(refs).then(urls => {
         const displayActivities = activities.map(item => Object.assign({}, item, { displayImages: toDisplayImages(item.images, urls) }))
         this.setData({ activities: displayActivities, avatarUrl: toDisplayImage(this.data.avatarUrl, urls) || '/images/icons/avatar.png', loading: false,
-          summaryText: reportOnly ? `共 ${displayActivities.length} 条报备记录` : `Ta 分享过 ${displayActivities.length} 条家庭动态` })
+          summaryText: reportOnly ? `共 ${displayActivities.length} 条报备记录` : (postsOnly ? `共 ${displayActivities.length} 条家庭帖子` : `Ta 分享过 ${displayActivities.length} 条家庭动态`) })
         wx.hideLoading()
       })
     }).catch(err => {

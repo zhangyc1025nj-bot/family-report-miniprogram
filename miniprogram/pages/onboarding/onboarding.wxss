@@ -1,0 +1,127 @@
+page {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #f5efdf;
+  color: #332e29;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.onboarding-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  min-height: 100vh;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #f5efdf;
+}
+
+.phone-safe-top { flex: none; }
+.topline {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: none;
+  padding: 0 34rpx;
+  box-sizing: border-box;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 24rpx 34rpx 0;
+  box-sizing: border-box;
+}
+.headline-area {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: none;
+  padding: 4rpx 0 25rpx;
+  color: #292622;
+  font-size: 42rpx;
+  font-weight: 500;
+  font-style: normal;
+  line-height: 1.3;
+  text-align: left;
+}
+.brand-title {
+  margin-bottom: 7rpx;
+  color: #292622;
+  font-size: 48rpx;
+  line-height: 1.15;
+  font-weight: 800;
+}
+.brand-line { font-size: 38rpx; line-height: 1.28; font-weight: 500; }
+.brand-translation {
+  margin-top: 8rpx;
+  color: #827a6b;
+  font-size: 27rpx;
+  line-height: 1.4;
+  font-weight: 500;
+}
+@media (max-height: 650px) {
+  .headline-area { padding-bottom: 14rpx; }
+  .brand-title { font-size: 42rpx; }
+  .brand-line { font-size: 32rpx; }
+  .brand-translation { margin-top: 4rpx; font-size: 23rpx; }
+}
+.illustration-frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 30rpx 12rpx 16rpx;
+  box-sizing: border-box;
+  border: 6rpx solid #302c28;
+  border-radius: 28rpx 36rpx 26rpx 32rpx;
+  background: #fffaf1;
+  box-shadow: 10rpx 11rpx 0 #dfbd43;
+}
+.frame-note {
+  position: absolute;
+  top: 18rpx;
+  left: 20rpx;
+  padding: 8rpx 13rpx;
+  border: 2rpx solid #385b45;
+  border-radius: 12rpx 16rpx 13rpx 15rpx;
+  background: #e5eddf;
+  color: #385b45;
+  font-size: 17rpx;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: 2rpx;
+}
+.family-art { display: block; width: 100%; height: 100%; min-height: 0; max-height: 510rpx; }
+.frame-caption { display: flex; align-items: center; justify-content: center; flex: none; gap: 11rpx; padding-top: 6rpx; color: #766d5d; font-size: 21rpx; font-weight: 600; }
+.caption-dot { width: 13rpx; height: 13rpx; border: 2rpx solid #302c28; border-radius: 50%; background: #ee806f; }
+.pager-mark { display: flex; flex: none; align-items: center; justify-content: center; gap: 10rpx; padding: 29rpx 0 21rpx; }
+.pager-mark view { width: 12rpx; height: 12rpx; border-radius: 10rpx; background: #c9bc9f; }
+.pager-mark .pager-active { width: 34rpx; border: 2rpx solid #302c28; background: #385b45; }
+.button-wrap { flex: none; padding-bottom: 24rpx; }
+.start-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 104rpx;
+  padding: 0 34rpx;
+  box-sizing: border-box;
+  border: 6rpx solid #302c28;
+  border-radius: 28rpx 34rpx 24rpx 32rpx;
+  background: #385b45;
+  box-shadow: 9rpx 10rpx 0 #dfbd43;
+  color: #fffaf0;
+  font-size: 30rpx;
+  line-height: 1;
+  font-weight: 800;
+}
+.button-arrow { color: #f2ca42; font-size: 43rpx; line-height: 1; font-weight: 700; }
+.bottom-safe { flex: none; height: env(safe-area-inset-bottom); }

@@ -1,8 +1,7 @@
 <view class="page-wrap">
   <view class="profile-form">
     <view class="avatar-row" bindtap="chooseAvatar">
-      <image wx:if="{{avatarUrl && avatarUrl !== '/images/icons/avatar.png'}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
-      <view wx:else class="avatar avatar-placeholder">{{nickName ? nickName[0] : '家'}}</view>
+      <view class="avatar-frame"><image class="avatar" src="{{avatarUrl || '/images/icons/avatar.png'}}" mode="aspectFill" binderror="onAvatarError" /></view>
       <view class="avatar-copy"><text class="field-title">头像</text><text class="field-hint">点击更换头像</text></view><text class="arrow">›</text>
     </view>
     <view class="field-row">

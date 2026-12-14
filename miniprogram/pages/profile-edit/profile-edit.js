@@ -10,6 +10,8 @@ Page({
 
   onNameInput: function (e) { this.setData({ nickName: e.detail.value || '' }) },
 
+  onAvatarError: function () { this.setData({ avatarUrl: '/images/icons/avatar.png' }) },
+
   chooseAvatar: function () {
     wx.chooseMedia({ count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], sizeType: ['compressed'],
       success: res => {

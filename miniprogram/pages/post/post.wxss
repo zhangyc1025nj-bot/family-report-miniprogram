@@ -242,16 +242,6 @@ page {
   line-height: 1;
 }
 
-.post-empty-illustration {
-  position: absolute;
-  right: 2rpx;
-  bottom: 0;
-  z-index: 0;
-  display: block;
-  width: 280rpx;
-  height: 245rpx;
-}
-
 .post-page .publish-button {
   box-sizing: border-box;
   width: 100%;

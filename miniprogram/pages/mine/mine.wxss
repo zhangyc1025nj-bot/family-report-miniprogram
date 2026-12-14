@@ -1,14 +1,209 @@
-page { min-height: 100%; background: #f3ecd9; color: #3d352b; }
-.mine-container { padding: 30rpx; }
-.profile-card { display: flex; align-items: center; padding: 30rpx 26rpx; margin-bottom: 26rpx; background: #fffaf0; border: 2rpx solid #385b45; border-radius: 30rpx; box-shadow: 0 6rpx 0 #d4b85e; }
-.avatar-big { flex: none; width: 112rpx; height: 112rpx; margin-right: 24rpx; border: 3rpx solid #d4b85e; border-radius: 50%; background: #efe5ca; }
-.avatar-placeholder { display: flex; align-items: center; justify-content: center; color: #a6483e; font-size: 48rpx; font-weight: 700; }
-.profile-info { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.name-big { overflow: hidden; color: #3d352b; font-size: 38rpx; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.desc { margin-top: 8rpx; color: #8a806d; font-size: 23rpx; }
-.entry-arrow, .menu-arrow { color: #c7a747; font-size: 42rpx; line-height: 1; }
-.menu-card { overflow: hidden; padding: 0 24rpx; border: 2rpx solid #e3d7bd; border-radius: 24rpx; background: #fffaf0; }
-.menu-item { display: flex; align-items: center; min-height: 106rpx; border-bottom: 1rpx solid #e9dfca; }
-.menu-item:last-child { border-bottom: 0; }
-.menu-icon { width: 54rpx; color: #385b45; font-size: 30rpx; }
-.menu-label { flex: 1; color: #40382f; font-size: 30rpx; font-weight: 600; }
+page {
+  min-height: 100%;
+  background: #f3ecd9;
+  color: #302b27;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.mine-page {
+  box-sizing: border-box;
+  padding: 12rpx 28rpx calc(150rpx + env(safe-area-inset-bottom));
+}
+
+.top-actions {
+  display: flex;
+  justify-content: flex-end;
+  height: 74rpx;
+}
+
+.settings-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 66rpx;
+  height: 62rpx;
+  box-sizing: border-box;
+  border: 4rpx solid #302b27;
+  border-radius: 18rpx;
+  color: #302b27;
+  background: #f6df84;
+  box-shadow: 4rpx 4rpx 0 #d5b33e;
+  font-size: 38rpx;
+  line-height: 1;
+}
+
+.profile-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rpx 0 34rpx;
+}
+
+.avatar-ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 244rpx;
+  height: 244rpx;
+  box-sizing: border-box;
+  padding: 11rpx;
+  border: 8rpx solid #302b27;
+  border-radius: 50%;
+  background: #fffaf1;
+  box-shadow: 9rpx 10rpx 0 #e1bd45;
+}
+
+.profile-avatar {
+  width: 100%;
+  height: 100%;
+  border: 4rpx solid #365c48;
+  border-radius: 50%;
+  background: #eee5d0;
+}
+
+.profile-name {
+  max-width: 88%;
+  overflow: hidden;
+  margin-top: 24rpx;
+  color: #302b27;
+  font-size: 48rpx;
+  line-height: 1.15;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edit-profile-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  min-width: 380rpx;
+  box-sizing: border-box;
+  padding: 20rpx 38rpx;
+  margin-top: 25rpx;
+  border: 5rpx solid #302b27;
+  border-radius: 28rpx;
+  color: #fffaf1;
+  background: #365c48;
+  box-shadow: 7rpx 8rpx 0 #e1bd45;
+  font-size: 30rpx;
+  font-weight: 900;
+}
+
+.edit-pencil {
+  font-size: 42rpx;
+  line-height: 0.8;
+}
+
+.edit-notice-dot {
+  position: absolute;
+  top: -10rpx;
+  right: -7rpx;
+  width: 22rpx;
+  height: 22rpx;
+  border: 4rpx solid #fffaf1;
+  border-radius: 50%;
+  background: #ef806c;
+}
+
+.section-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 14rpx 4rpx 20rpx;
+  color: #302b27;
+  font-size: 36rpx;
+  line-height: 1.2;
+  font-weight: 900;
+}
+
+.heading-underline {
+  width: 112rpx;
+  height: 10rpx;
+  margin-top: 10rpx;
+  border: 2rpx solid #302b27;
+  border-radius: 99rpx;
+  background: #e1bd45;
+  box-shadow: 2rpx 3rpx 0 #302b27;
+}
+
+.menu-card,
+.settings-card {
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 5rpx solid #302b27;
+  border-radius: 28rpx;
+  background: #fffaf1;
+  box-shadow: 8rpx 9rpx 0 #e1bd45;
+}
+
+.menu-card {
+  padding: 0 22rpx;
+}
+
+.menu-item,
+.settings-card {
+  display: flex;
+  align-items: center;
+  min-height: 112rpx;
+}
+
+.menu-item + .menu-item {
+  border-top: 3rpx solid #302b27;
+}
+
+.menu-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 62rpx;
+  height: 62rpx;
+  box-sizing: border-box;
+  margin-right: 20rpx;
+  border: 3rpx solid #302b27;
+  border-radius: 18rpx;
+  font-size: 38rpx;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.like-menu-icon { color: #302b27; background: #ef806c; }
+.report-menu-icon { color: #fffaf1; background: #365c48; }
+.post-menu-icon { color: #302b27; background: #f4d875; }
+.settings-menu-icon { color: #fffaf1; background: #365c48; }
+
+.menu-label {
+  flex: 1;
+  min-width: 0;
+  color: #302b27;
+  font-size: 29rpx;
+  font-weight: 850;
+}
+
+.private-label {
+  flex: none;
+  padding: 7rpx 12rpx;
+  margin-right: 12rpx;
+  border: 2rpx solid #365c48;
+  border-radius: 99rpx;
+  color: #365c48;
+  background: #e6eee5;
+  font-size: 19rpx;
+  font-weight: 800;
+}
+
+.menu-arrow {
+  flex: none;
+  color: #302b27;
+  font-size: 46rpx;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.settings-card {
+  padding: 0 22rpx;
+  margin-top: 30rpx;
+}

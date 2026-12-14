@@ -1,0 +1,32 @@
+page { min-height: 100%; background: #f3ecd9; color: #332d27; }
+.liked-page { padding: 30rpx 28rpx 60rpx; }
+.page-intro { display: flex; align-items: center; justify-content: space-between; padding: 28rpx 26rpx; margin-bottom: 18rpx; border: 4rpx solid #302b27; border-radius: 28rpx; background: #fffaf1; box-shadow: 8rpx 8rpx 0 #e1bd45; }
+.intro-copy { display: flex; flex-direction: column; min-width: 0; }
+.eyebrow { color: #657b64; font-size: 18rpx; font-weight: 800; letter-spacing: 2rpx; }
+.page-title { margin-top: 5rpx; font-size: 42rpx; font-weight: 900; }
+.page-subtitle { margin-top: 8rpx; color: #827865; font-size: 23rpx; }
+.heart-stamp { display: flex; flex: none; align-items: center; justify-content: center; width: 76rpx; height: 76rpx; transform: rotate(6deg); border: 4rpx solid #302b27; border-radius: 22rpx; color: #fffaf1; background: #ef806c; box-shadow: 5rpx 5rpx 0 #d7b644; font-size: 40rpx; font-weight: 900; }
+.privacy-note { display: inline-flex; align-items: center; gap: 10rpx; padding: 9rpx 16rpx; margin: 12rpx 0 20rpx; border: 2rpx dashed #456650; border-radius: 999rpx; color: #365c48; background: #e7eee4; font-size: 22rpx; font-weight: 700; }
+.privacy-lock { font-size: 18rpx; }
+.filter-row { display: flex; gap: 14rpx; margin: 4rpx 0 24rpx; }
+.filter-pill { padding: 12rpx 26rpx; border: 3rpx solid #d9b43f; border-radius: 999rpx; color: #655b4d; background: #fffaf1; font-size: 24rpx; font-weight: 700; }
+.filter-pill.active { border-color: #302b27; color: #fffaf1; background: #365c48; box-shadow: 4rpx 4rpx 0 #d9b43f; }
+.liked-list { display: flex; flex-direction: column; gap: 22rpx; }
+.liked-card,.empty-card { padding: 26rpx; border: 4rpx solid #302b27; border-radius: 26rpx; background: #fffaf1; box-shadow: 7rpx 7rpx 0 #dfbd4b; }
+.card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17rpx; }
+.kind-tag { padding: 7rpx 13rpx; border: 2rpx solid #365c48; border-radius: 999rpx; color: #365c48; background: #e6eee5; font-size: 20rpx; font-weight: 800; }
+.kind-tag.post-tag { border-color: #d6ab32; color: #574323; background: #f7e8ab; }
+.liked-time { color: #8a806f; font-size: 21rpx; }
+.item-title { display: block; margin-bottom: 8rpx; color: #312b26; font-size: 31rpx; font-weight: 900; }
+.item-content { display: -webkit-box; overflow: hidden; color: #51483d; font-size: 27rpx; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.image-strip { display: flex; gap: 10rpx; margin-top: 18rpx; }
+.liked-image { width: 142rpx; height: 142rpx; border: 2rpx solid #302b27; border-radius: 15rpx; background: #f2e9d5; }
+.card-bottom { display: flex; align-items: center; justify-content: space-between; padding-top: 18rpx; margin-top: 18rpx; border-top: 2rpx dashed #ddceac; }
+.open-hint { color: #827865; font-size: 21rpx; }
+.unlike-button { padding: 9rpx 15rpx; border: 2rpx solid #302b27; border-radius: 13rpx; color: #fffaf1; background: #e97865; box-shadow: 3rpx 3rpx 0 #302b27; font-size: 21rpx; font-weight: 800; }
+.empty-card { display: flex; flex-direction: column; align-items: center; padding: 68rpx 38rpx; text-align: center; }
+.loading-card { min-height: 220rpx; justify-content: center; color: #827865; font-size: 25rpx; }
+.empty-heart { margin-bottom: 18rpx; color: #e97865; font-size: 90rpx; font-weight: 900; line-height: 1; }
+.empty-title { color: #3d352b; font-size: 30rpx; font-weight: 900; }
+.empty-copy { margin-top: 12rpx; color: #827865; font-size: 23rpx; line-height: 1.6; }
+.retry-button { padding: 12rpx 30rpx; margin-top: 22rpx; border: 3rpx solid #302b27; border-radius: 14rpx; color: #fffaf1; background: #365c48; box-shadow: 4rpx 4rpx 0 #d9b43f; font-size: 23rpx; font-weight: 800; }

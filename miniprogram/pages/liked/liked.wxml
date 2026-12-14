@@ -1,0 +1,37 @@
+<view class="liked-page">
+  <view class="page-intro">
+    <view class="intro-copy">
+      <text class="eyebrow">YOUR LITTLE BOOKMARKS</text>
+      <text class="page-title">我赞过的</text>
+      <text class="page-subtitle">喜欢过的家庭瞬间，都替你收好了</text>
+    </view>
+    <view class="heart-stamp">♥</view>
+  </view>
+
+  <view class="privacy-note"><text class="privacy-lock">●</text><text>仅你自己可见</text></view>
+
+  <view class="filter-row">
+    <view class="filter-pill {{filter === 'all' ? 'active' : ''}}" data-filter="all" bindtap="setFilter">全部</view>
+    <view class="filter-pill {{filter === 'report' ? 'active' : ''}}" data-filter="report" bindtap="setFilter">报备</view>
+    <view class="filter-pill {{filter === 'post' ? 'active' : ''}}" data-filter="post" bindtap="setFilter">帖子</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty-card loading-card"><text>正在翻找你收藏的心动瞬间…</text></view>
+  <view wx:elif="{{errorText}}" class="empty-card"><text class="empty-title">暂时没连上</text><text class="empty-copy">{{errorText}}</text><view class="retry-button" bindtap="loadLikes">再试一次</view></view>
+  <view wx:elif="{{visibleItems.length}}" class="liked-list">
+    <view class="liked-card" wx:for="{{visibleItems}}" wx:key="_id" bindtap="openItem" data-id="{{item._id}}" data-kind="{{item.kind}}">
+      <view class="card-top"><text class="kind-tag {{item.kind === 'post' ? 'post-tag' : ''}}">{{item.typeText}}</text><text class="liked-time">{{item.timeText}}</text></view>
+      <text wx:if="{{item.kind === 'post' && item.title}}" class="item-title">{{item.title}}</text>
+      <text class="item-content">{{item.content}}</text>
+      <view wx:if="{{item.displayImages.length}}" class="image-strip">
+        <image wx:for="{{item.displayImages}}" wx:for-item="imageUrl" wx:key="*this" class="liked-image" src="{{imageUrl}}" mode="aspectFill" />
+      </view>
+      <view class="card-bottom"><text class="open-hint">点开看看这段回忆　›</text><view class="unlike-button" catchtap="unlike" data-id="{{item._id}}" data-kind="{{item.kind}}">♥ 已赞</view></view>
+    </view>
+  </view>
+  <view wx:else class="empty-card">
+    <view class="empty-heart">♡</view>
+    <text class="empty-title">还没有点亮过小红心</text>
+    <text class="empty-copy">给家人的报备或帖子点个赞，喜欢的内容会出现在这里。</text>
+  </view>
+</view>

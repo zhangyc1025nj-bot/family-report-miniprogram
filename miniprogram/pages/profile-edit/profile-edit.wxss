@@ -1,15 +1,125 @@
-page { background: #f3ecd9; color: #40382f; }
-.page-wrap { padding: 30rpx; }
-.profile-form { overflow: hidden; padding: 0 24rpx; border: 2rpx solid #385b45; border-radius: 26rpx; background: #fffaf0; box-shadow: 0 5rpx 0 #d4b85e; }
-.avatar-row, .field-row { display: flex; align-items: center; min-height: 132rpx; border-bottom: 1rpx solid #e9dfca; }
-.avatar-row { min-height: 156rpx; }
-.avatar { width: 104rpx; height: 104rpx; margin-right: 22rpx; border: 3rpx solid #d4b85e; border-radius: 50%; background: #efe5ca; }
-.avatar-placeholder { display: flex; align-items: center; justify-content: center; color: #a6483e; font-size: 44rpx; font-weight: 700; }
-.avatar-copy { display: flex; flex: 1; flex-direction: column; gap: 8rpx; }
-.field-title { color: #40382f; font-size: 29rpx; font-weight: 600; }
-.field-hint { color: #8a806d; font-size: 22rpx; }
-.arrow { color: #c7a747; font-size: 40rpx; }
-.field-row { gap: 24rpx; border-bottom: 0; }
-.nickname-input { flex: 1; height: 74rpx; padding: 0 20rpx; border: 1rpx solid #ded2b6; border-radius: 18rpx; background: #fffdf8; font-size: 27rpx; }
-.save-button { margin-top: 36rpx; height: 88rpx; border-radius: 22rpx; background: #385b45; color: #fffaf0; font-size: 30rpx; line-height: 88rpx; }
-.save-button::after { border: 0; }
+page {
+  min-height: 100%;
+  background: #f3ecd9;
+  color: #302b27;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.page-wrap {
+  box-sizing: border-box;
+  padding: 34rpx 30rpx calc(50rpx + env(safe-area-inset-bottom));
+}
+
+.profile-form {
+  overflow: hidden;
+  padding: 0 24rpx;
+  border: 5rpx solid #302b27;
+  border-radius: 28rpx;
+  background: #fffaf1;
+  box-shadow: 8rpx 9rpx 0 #d8b84f;
+}
+
+.avatar-row,
+.field-row {
+  display: flex;
+  align-items: center;
+  min-height: 132rpx;
+  border-bottom: 3rpx solid #e8dcc3;
+}
+
+.avatar-row {
+  min-height: 176rpx;
+}
+
+.avatar-frame {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 116rpx;
+  height: 116rpx;
+  box-sizing: border-box;
+  padding: 5rpx;
+  margin-right: 24rpx;
+  border: 4rpx solid #302b27;
+  border-radius: 50%;
+  background: #f6df84;
+  box-shadow: 4rpx 5rpx 0 #d8b84f;
+}
+
+.avatar {
+  width: 100%;
+  height: 100%;
+  border: 3rpx solid #365c48;
+  border-radius: 50%;
+  background: #efe5ca;
+}
+
+.avatar-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.field-title {
+  color: #302b27;
+  font-size: 30rpx;
+  font-weight: 850;
+}
+
+.field-hint {
+  color: #827865;
+  font-size: 23rpx;
+}
+
+.arrow {
+  padding: 0 5rpx;
+  color: #365c48;
+  font-size: 48rpx;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.field-row {
+  gap: 22rpx;
+  min-height: 136rpx;
+  border-bottom: 0;
+}
+
+.nickname-input {
+  flex: 1;
+  min-width: 0;
+  height: 78rpx;
+  box-sizing: border-box;
+  padding: 0 20rpx;
+  border: 3rpx solid #dfd1b4;
+  border-radius: 18rpx;
+  color: #3e372f;
+  background: #fffdf8;
+  box-shadow: 3rpx 3rpx 0 #e9dfca;
+  font-size: 28rpx;
+}
+
+.save-button {
+  height: 96rpx;
+  padding: 0;
+  margin: 38rpx 0 0;
+  border: 5rpx solid #302b27;
+  border-radius: 22rpx;
+  color: #fffaf1;
+  background: #365c48;
+  box-shadow: 7rpx 8rpx 0 #d8b84f;
+  font-size: 32rpx;
+  line-height: 86rpx;
+  font-weight: 900;
+}
+
+.save-button[disabled] {
+  color: #fffaf1;
+  background: #718878;
+}
+
+.save-button::after {
+  border: 0;
+}

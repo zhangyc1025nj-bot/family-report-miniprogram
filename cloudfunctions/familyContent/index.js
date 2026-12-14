@@ -298,7 +298,10 @@ async function getMemberActivities(familyId, event) {
   }
 
   const reportsOnly = event.reportOnly === true
-  const results = reportsOnly ? [await load('reports'), []] : await Promise.all([load('reports'), load('posts')])
+  const postsOnly = event.postsOnly === true
+  const results = reportsOnly
+    ? [await load('reports'), []]
+    : (postsOnly ? [[], await load('posts')] : await Promise.all([load('reports'), load('posts')]))
   return { success: true, reports: results[0], posts: results[1] }
 }
 

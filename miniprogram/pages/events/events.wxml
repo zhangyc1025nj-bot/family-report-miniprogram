@@ -10,7 +10,7 @@
     <view class="add-box">
       <view class="add-box-heading">
         <text class="add-box-title">添加一件重要的事</text>
-        <image class="add-box-illustration" src="/images/important-event-illustration.svg" mode="aspectFit" />
+        <image class="add-box-illustration" src="./assets/important-event-illustration.svg" mode="aspectFit" />
         <text class="add-box-note">记下值得期待的日子</text>
       </view>
       <view class="event-type-tabs">
@@ -112,7 +112,7 @@
         <text class="shipping-heading-title">海运物品</text>
         <text class="shipping-heading-subtitle">物品、件数和送达信息一目了然</text>
       </view>
-      <image class="shipping-heading-illustration" src="/images/shipping-illustration.svg" mode="aspectFit" />
+      <image class="shipping-heading-illustration" src="./assets/shipping-illustration.svg" mode="aspectFit" />
       <text class="shipping-item-count">{{shippingList.length}} 件</text>
     </view>
 

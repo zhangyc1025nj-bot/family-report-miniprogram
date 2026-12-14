@@ -1,0 +1,28 @@
+<view class="onboarding-page">
+  <view class="phone-safe-top" style="height: {{statusBarHeight}}px;"></view>
+  <view class="topline" style="height: {{menuHeight}}px; margin-top: {{menuTop - statusBarHeight}}px;">
+  </view>
+
+  <view class="content">
+    <view class="headline-area">
+      <text class="brand-title">Goosenest</text>
+      <text class="brand-line">Different time zones.</text>
+      <text class="brand-line">Same home.</text>
+      <text class="brand-translation">不同的时区，同一个家</text>
+    </view>
+
+    <view class="illustration-frame">
+      <view class="frame-note">HOME · TOGETHER</view>
+      <image class="family-art" src="./assets/family-team.svg" mode="aspectFit" />
+      <view class="frame-caption"><view class="caption-dot"></view><text>一家人，随时都在彼此身边</text></view>
+    </view>
+
+    <view class="pager-mark"><view class="pager-active"></view><view></view><view></view></view>
+    <view class="button-wrap">
+      <button class="start-button" bindtap="startUsing">
+        <text>开启家庭日常</text><text class="button-arrow">››</text>
+      </button>
+    </view>
+  </view>
+  <view class="bottom-safe"></view>
+</view>
